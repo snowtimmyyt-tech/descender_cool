@@ -15,8 +15,6 @@ namespace DescenderCool
             get { if (level < 0) level = Mathf.Clamp(PlayerPrefs.GetInt("dcool.fx", 2), 0, 2); return level; }
             set { level = value; }
         }
-        private static float openedAt = -10f;
-        private static bool merged = true;
 
         private class Shard { public float x, y, vx, vy, life, max, size; public int angle; }
         private class Strike { public Vector2 at; public float time; public bool on; }
@@ -25,10 +23,7 @@ namespace DescenderCool
 
         private static readonly Color Blue = new Color(0.2f, 0.7f, 1f), Red = new Color(1f, 0.18f, 0.3f), Violet = new Color(0.75f, 0.35f, 1f);
 
-        public static void Opened() { openedAt = Time.unscaledTime; merged = false; }
-
-        // The ring waits for the two orbs to collide.
-        public static bool Ready { get { return Level == 0 || Time.unscaledTime - openedAt > 0.4f; } }
+        public static void Explode(float x, float y) { if (Level > 0) Shatter(x, y, 110, 900f); }
 
         public static void Closed(float cx, float cy) { if (Level > 0) Shatter(cx, cy, 50, 520f); }
 
@@ -218,28 +213,6 @@ namespace DescenderCool
                               14f, new Color(0.7f, 0.88f, 1f, 0.85f * alpha));
                 }
             }
-
-            // intro: red and blue orbs spiral together and burst
-            float since = t - openedAt;
-            if (Level > 0 && open && since < 0.4f)
-            {
-                float p = since / 0.4f, reach = (1f - p * p) * 260f, a = p * 7f;
-                float dx = Mathf.Cos(a) * reach, dy = Mathf.Sin(a) * reach * 0.6f;
-                Streak(cx, cy, reach + 1f, reach * 0.6f + 1f, 0f, a, Blue, 24);
-                Streak(cx, cy, reach + 1f, reach * 0.6f + 1f, 0f, a + 3.1416f, Red, 24);
-                Orb(cx + dx, cy + dy, 46f + p * 30f, Blue);
-                Orb(cx - dx, cy - dy, 46f + p * 30f, Red);
-            }
-            else if (Level > 0 && open && !merged)
-            {
-                merged = true;
-                Vector3 mid = new Vector3(cx, cy, 0f);
-                Fx.Ring(false, mid, Violet, 0.6f, 900f);
-                Fx.Ring(false, mid, Color.white, 0.4f, 560f);
-                Fx.Burst(false, mid, 620f, 90, 20f, 0.8f);
-            }
-            if (Level > 0 && open && since >= 0.4f && since < 0.9f)
-                Orb(cx, cy, (0.9f - since) * 340f, Violet);
 
             // switching a mod on: two orbs fly in from both sides
             for (int i = strikes.Count - 1; i >= 0; i--)

@@ -43,8 +43,8 @@ namespace DescenderCool
             if (wheelHeld) { wheelHeld = false; Release(); }
             Open = !Open;
             dragging = false;
-            if (Open) { Grab(); openedAt = Time.unscaledTime; MenuFx.Opened(); }
-            else { Release(); MenuFx.Closed(CX, CY); }
+            if (Open) { Grab(); openedAt = Time.unscaledTime; Cinematic.Open(); }
+            else { Release(); Cinematic.Close(); MenuFx.Closed(CX, CY); }
         }
 
         private static void Grab() { cursorWas = Cursor.visible; lockWas = Cursor.lockState; }
@@ -67,6 +67,13 @@ namespace DescenderCool
                 return;
             }
             wheelHeld = false;
+            // click or Enter skips the opening
+            if (Cinematic.Playing && (Input.GetMouseButton(0) || Input.GetKeyDown(KeyCode.Return)))
+            {
+                Cinematic.Skip();
+                openedAt = Time.unscaledTime - 10f;
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.E)) SetTab(tab + 1);
             if (Input.GetKeyDown(KeyCode.Q)) SetTab(tab - 1);
             int count = InTab(tab);
@@ -108,7 +115,7 @@ namespace DescenderCool
                 repaintDt = Mathf.Min(0.05f, now - lastRepaint);
                 if (now > lastRepaint) fps = Mathf.Lerp(fps, 1f / (now - lastRepaint), 0.05f);
                 lastRepaint = now;
-                anim = Mathf.MoveTowards(anim, Open && MenuFx.Ready ? 1f : 0f, repaintDt * 3f);
+                anim = Mathf.MoveTowards(anim, Open && Time.unscaledTime - openedAt >= Cinematic.Wait ? 1f : 0f, repaintDt * 3f);
                 wheelAnim = Mathf.MoveTowards(wheelAnim, wheelHeld ? 1f : 0f, repaintDt * 6f);
             }
 
@@ -137,7 +144,7 @@ namespace DescenderCool
                 DrawTabs(CX + ox, CY);
                 DrawFooter(CX + ox, CY);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-                DrawPanel(CX + ox + R + 55f, now);
+                DrawPanel(CX + ox + R + 55f + (Open ? 0f : (1f - anim) * 900f), now);   // slides away on close
                 if (paint)
                 {
                     if (boltUntil > now)
@@ -148,7 +155,9 @@ namespace DescenderCool
             {
                 try { MenuFx.Front(sw, sh, CX, CY, R, Open ? anim : 0f, repaintDt, Open); }
                 catch (Exception x) { EffectsFailed(x); }
-                if (Open || anim > 0f) Fx.DrawScreen(1f);
+                Fx.DrawScreen(1f);
+                try { Cinematic.Draw_(sw, sh, CX, CY, Open); }
+                catch (Exception x) { EffectsFailed(x); }
             }
             if (e.type == EventType.MouseUp) dragging = false;
             if (paint) { activate = false; nudge = 0f; }
@@ -164,7 +173,7 @@ namespace DescenderCool
         // 0 to 1 with a little overshoot, starting `delay` seconds after the orbs collide.
         private static float Intro(float delay, float speed)
         {
-            float wait = MenuFx.Level == 0 ? 0f : 0.4f;
+            float wait = Cinematic.Wait;
             float u = Mathf.Clamp01((Time.unscaledTime - openedAt - wait - delay) * speed) - 1f;
             return 1f + 2.7f * u * u * u + 1.7f * u * u;
         }
@@ -206,9 +215,9 @@ namespace DescenderCool
             global::DescenderCool.Draw.Sprite(ring, cx, cy, R * 1.72f, soft);
             // segmented outer band, slowly turning
             for (int i = 0; i < 6; i++)
-                global::DescenderCool.Draw.Arc(cx, cy, R + 12f, now * 14f + i * 60f, 44f, 7f, global::DescenderCool.Draw.Fade(a, 0.85f));
+                global::DescenderCool.Draw.Arc(cx, cy, R + 12f, now * 14f + i * 60f + (1f - Intro(0f, 1.2f)) * 420f, 44f, 7f, global::DescenderCool.Draw.Fade(a, 0.85f));
             for (int i = 0; i < 3; i++)
-                global::DescenderCool.Draw.Arc(cx, cy, R - 17f, -now * 40f + i * 120f, 30f, 4f, Color.white);
+                global::DescenderCool.Draw.Arc(cx, cy, R - 17f, -now * 40f + i * 120f - (1f - Intro(0f, 1f)) * 700f, 30f, 4f, Color.white);
             for (int i = 0; i < 48; i++)
             {
                 float t = i * 0.1309f;
