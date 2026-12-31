@@ -6,7 +6,7 @@ namespace DescenderCool
     // Everything is drawn with IMGUI and generated textures, so no game assets or shaders are needed.
     public static class Draw
     {
-        public static Texture2D Solid, Glow, Star, Disc, Ring, Hex, Capsule, CapsuleEdge;
+        public static Texture2D Solid, Glow, Star, Disc, Ring, Hex, Capsule, CapsuleEdge, Card, CardEdge;
         public static Texture2D[] Shards;
         private static GUIStyle style;
 
@@ -21,6 +21,8 @@ namespace DescenderCool
             Hex = Shape(256, 256, 2);
             Capsule = Shape(192, 48, 3);
             CapsuleEdge = Shape(192, 48, 4);
+            Card = Shape(200, 236, 5);
+            CardEdge = Shape(200, 236, 6);
             // crystal shards baked at eight angles, so they can tumble without rotating the GUI
             Shards = new Texture2D[8];
             for (int i = 0; i < 8; i++) Shards[i] = Crystal(48, i * 0.3927f);
@@ -60,13 +62,20 @@ namespace DescenderCool
                     float d;
                     if (kind <= 1) d = Mathf.Sqrt(px * px + py * py) - (w * 0.5f - 2f);
                     else if (kind == 2) d = Mathf.Max(Mathf.Abs(px) * 0.866f + Mathf.Abs(py) * 0.5f, Mathf.Abs(py)) - (w * 0.5f - 18f);
+                    else if (kind >= 5)
+                    {
+                        const float round = 16f;
+                        float qx = Mathf.Max(Mathf.Abs(px) - (w * 0.5f - round - 1f), 0f);
+                        float qy = Mathf.Max(Mathf.Abs(py) - (h * 0.5f - round - 1f), 0f);
+                        d = Mathf.Sqrt(qx * qx + qy * qy) - round;
+                    }
                     else
                     {
                         float cx = Mathf.Max(Mathf.Abs(px) - (w - h) * 0.5f, 0f);
                         d = Mathf.Sqrt(cx * cx + py * py) - (h * 0.5f - 1.5f);
                     }
                     float a;
-                    if (kind == 0 || kind == 3) a = Mathf.Clamp01(0.5f - d);
+                    if (kind == 0 || kind == 3 || kind == 5) a = Mathf.Clamp01(0.5f - d);
                     else a = Mathf.Clamp01(2f - Mathf.Abs(d + 2f));
                     t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
                 }

@@ -1,7 +1,7 @@
 // Compile-time stubs: signatures only. Not shipped, never loaded by the game.
 using System;
 namespace UnityEngine {
- public enum KeyCode { Tab=9, Return=13, Escape=27, Alpha1=49, LeftShift=304, I=105, L=108, O=111, P=112, U=117, Y=121, B=98, E=101, G=103, H=104, J=106, K=107, N=110, Q=113, T=116, V=118, X=120, Z=122, UpArrow=273, DownArrow=274, RightArrow=275, LeftArrow=276, Insert=277, F7=288, F8=289, F9=290 }
+ public enum KeyCode { Backspace=8, Space=32, A=97, D=100, F=102, M=109, S=115, W=119, Tab=9, Return=13, Escape=27, Alpha1=49, LeftShift=304, I=105, L=108, O=111, P=112, U=117, Y=121, B=98, E=101, G=103, H=104, J=106, K=107, N=110, Q=113, T=116, V=118, X=120, Z=122, UpArrow=273, DownArrow=274, RightArrow=275, LeftArrow=276, Insert=277, F7=288, F8=289, F9=290 }
  public enum LightType { Spot=0, Directional=1, Point=2 } public enum PrimitiveType { Sphere=0, Capsule=1, Cylinder=2, Cube=3 }
  public enum TextureFormat { RGBA32=4 } public enum TextureWrapMode { Repeat=0, Clamp=1 }
  public enum HideFlags { None=0, HideAndDontSave=61 } public enum CursorLockMode { None=0, Locked=1, Confined=2 }
@@ -25,7 +25,7 @@ namespace UnityEngine {
   public static Vector3 operator *(Vector3 a, float d) { return a; }
   public static Vector3 operator *(float d, Vector3 a) { return a; }
  }
- public struct Matrix4x4 { public static Matrix4x4 Scale(Vector3 v) { return new Matrix4x4(); } public static Matrix4x4 identity { get { return new Matrix4x4(); } } }
+ public struct Matrix4x4 { public static Matrix4x4 Scale(Vector3 v) { return new Matrix4x4(); } public static Matrix4x4 TRS(Vector3 p, Quaternion q, Vector3 s) { return new Matrix4x4(); } public static Matrix4x4 identity { get { return new Matrix4x4(); } } }
  public struct Color {
   public float r, g, b, a;
   public Color(float r, float g, float b, float a) { this.r=r; this.g=g; this.b=b; this.a=a; }
@@ -66,11 +66,12 @@ namespace UnityEngine {
  public sealed class Texture2D : Texture { public Texture2D(int w, int h, TextureFormat f, bool mip) { } public void SetPixel(int x, int y, Color c) { } public void Apply() { } }
  public class Component : Object { public Transform transform { get { return null; } } }
  public struct Quaternion {
+  public static Quaternion identity { get { return new Quaternion(); } }
   public static Quaternion Euler(float x, float y, float z) { return new Quaternion(); }
   public static Quaternion LookRotation(Vector3 f) { return new Quaternion(); }
   public static Quaternion operator *(Quaternion a, Quaternion b) { return a; }
  }
- public class Transform : Component { public Vector3 position { get; set; } public Vector3 forward { get; set; } public Vector3 localScale { get; set; } public Vector3 eulerAngles { get; set; } public Quaternion rotation { get; set; } }
+ public class Transform : Component { public Vector3 position { get; set; } public Vector3 forward { get; set; } public Vector3 right { get; set; } public Vector3 localScale { get; set; } public Vector3 eulerAngles { get; set; } public Quaternion rotation { get; set; } }
  public sealed class Material : Object { public Color color { get; set; } public bool HasProperty(string n) { return false; } }
  public class Renderer : Component { public bool enabled { get; set; } public Material material { get; set; } }
  public sealed class Light : Behaviour { public LightType type { get; set; } public float range { get; set; } public float spotAngle { get; set; } public float intensity { get; set; } public Color color { get; set; } }

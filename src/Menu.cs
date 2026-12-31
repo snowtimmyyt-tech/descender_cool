@@ -14,7 +14,7 @@ namespace DescenderCool
         private static int tab, theme = -1, cursor, picked = -1;
         private static Mod focus = Mods.Boost;
         private static bool activate, dragging, wheelHeld, cursorWas;
-        private static float nudge;
+        private static float nudge, openedAt = -10f;
         private static Vector2 boltTo;
         private static string toast = "";
         private static CursorLockMode lockWas;
@@ -43,7 +43,7 @@ namespace DescenderCool
             if (wheelHeld) { wheelHeld = false; Release(); }
             Open = !Open;
             dragging = false;
-            if (Open) { Grab(); MenuFx.Opened(); }
+            if (Open) { Grab(); openedAt = Time.unscaledTime; MenuFx.Opened(); }
             else { Release(); MenuFx.Closed(CX, CY); }
         }
 
@@ -130,10 +130,13 @@ namespace DescenderCool
                     try { MenuFx.Back(sw, sh, CX + ox, CY, anim); }
                     catch (Exception x) { EffectsFailed(x); }
                     Flakes(sw, sh);
-                    DrawHub(CX + ox, CY, now);
                 }
+                float pop = Mathf.Max(0.05f, Open ? Intro(0f, 2.6f) : anim);
+                Zoom(scale, CX, CY, pop);
+                if (paint) DrawHub(CX + ox, CY, now);
                 DrawTabs(CX + ox, CY);
                 DrawFooter(CX + ox, CY);
+                GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
                 DrawPanel(CX + ox + R + 55f, now);
                 if (paint)
                 {
@@ -156,6 +159,21 @@ namespace DescenderCool
         {
             MenuFx.Level = 0;
             MelonLoader.MelonLogger.Msg("Menu effects switched off: " + e);
+        }
+
+        // 0 to 1 with a little overshoot, starting `delay` seconds after the orbs collide.
+        private static float Intro(float delay, float speed)
+        {
+            float wait = MenuFx.Level == 0 ? 0f : 0.4f;
+            float u = Mathf.Clamp01((Time.unscaledTime - openedAt - wait - delay) * speed) - 1f;
+            return 1f + 2.7f * u * u * u + 1.7f * u * u;
+        }
+
+        // Scales everything drawn afterwards around a point.
+        private static void Zoom(float scale, float px, float py, float k)
+        {
+            GUI.matrix = Matrix4x4.TRS(new Vector3(px * scale * (1f - k), py * scale * (1f - k), 0f), Quaternion.identity,
+                                       new Vector3(scale * k, scale * k, 1f));
         }
 
         private static void Flakes(float sw, float sh)
@@ -206,7 +224,18 @@ namespace DescenderCool
             global::DescenderCool.Draw.Text(new Rect(cx - 90f, cy + 98f, 180f, 20f), Ride.Online ? "ONLINE - MODS LOCKED" : "SOLO RIDE", 12,
                                             Ride.Online ? new Color(1f, 0.4f, 0.35f) : new Color(0.45f, 1f, 0.85f), TextAnchor.MiddleCenter);
 
-            global::DescenderCool.Draw.Pill(new Rect(cx - 100f, cy - R - 62f, 200f, 34f), "DESCENDER COOL", 15, a, 0.3f);
+            const string title = "DESCENDER COOL";
+            global::DescenderCool.Draw.Pill(new Rect(cx - 130f, cy - R - 66f, 260f, 40f), "", 15, a, 0.3f);
+            for (int i = 0; i < title.Length; i++)
+            {
+                float drop = (1f - Intro(i * 0.035f, 3f)) * -90f;
+                float bob = Mathf.Sin(now * 3f + i * 0.5f) * 2.5f;
+                Color c = Color.HSVToRGB(Mathf.Repeat(Hue + Mathf.Sin(now * 2f + i * 0.4f) * 0.09f, 1f), 0.4f, 1f);
+                global::DescenderCool.Draw.Text(new Rect(cx - 119f + i * 17f, cy - R - 66f + drop + bob, 17f, 40f),
+                                                title.Substring(i, 1), 18, c, TextAnchor.MiddleCenter);
+            }
+            // live speed arc round the core
+            if (Ride.Speed >= 1f) global::DescenderCool.Draw.Arc(cx, cy, R - 46f, 140f, 260f * Mathf.Clamp01(Ride.Speed / 150f) * Intro(0.1f, 1.5f), 8f, Color.white);
         }
 
         // Little spinning bike wheel as the emblem.
@@ -272,6 +301,13 @@ namespace DescenderCool
             const float y = 190f, w = 172f, h = 40f, gap = 12f;
             if (paint)
             {
+                Rect card = new Rect(x - 18f + (1f - Intro(0f, 3f)) * 600f, y - 58f, w * 2f + gap + 36f, 500f);
+                global::DescenderCool.Draw.Box(new Rect(card.x + 16f, card.y - 4f, card.width - 32f, 3f), Accent);
+                GUI.color = new Color(0.02f, 0.06f, 0.14f, 0.82f);
+                GUI.DrawTexture(card, global::DescenderCool.Draw.Card);
+                GUI.color = global::DescenderCool.Draw.Fade(Accent, 0.6f);
+                GUI.DrawTexture(card, global::DescenderCool.Draw.CardEdge);
+                GUI.color = Color.white;
                 global::DescenderCool.Draw.Text(new Rect(x + 4f, y - 40f, 200f, 24f), Mods.Tabs[tab] + " MODS", 18, Color.white, TextAnchor.MiddleLeft);
                 global::DescenderCool.Draw.Text(new Rect(x + w, y - 40f, w + gap - 4f, 24f), InTab(tab) + " mods", 13, Accent, TextAnchor.MiddleRight);
                 global::DescenderCool.Draw.Box(new Rect(x, y - 12f, w * 2f + gap, 2f), Accent);
@@ -283,6 +319,7 @@ namespace DescenderCool
                 if (i / PerPage != page) { i++; index++; continue; }
                 int slot = i % PerPage;
                 Rect r = new Rect(x + (slot % 2) * (w + gap), y + (slot / 2) * (h + gap), w, h);
+                r.x += (1f - Intro(0.05f + slot * 0.04f, 3.2f)) * 560f;   // fly in one by one
                 bool hover = r.Contains(Event.current.mousePosition);
                 bool clicked = Click(r);
                 if (paint && activate && cursor == i) clicked = true;
@@ -298,7 +335,9 @@ namespace DescenderCool
                 {
                     lit[index] = Mathf.MoveTowards(lit[index], m.On ? 1f : 0f, repaintDt * 6f);
                     Rect d = hover || cursor == i ? new Rect(r.x - 4f, r.y - 2f, r.width + 8f, r.height + 4f) : r;
-                    global::DescenderCool.Draw.Pill(d, m.Name, 13, Accent, lit[index]);
+                    global::DescenderCool.Draw.Pill(d, m.Name, m.Name.Length > 13 ? 11 : 13, Accent, lit[index]);
+                    global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Disc, d.x + 17f, d.y + d.height * 0.5f, 8f,
+                                                      m.On ? new Color(0.35f, 1f, 0.6f) : new Color(1f, 1f, 1f, 0.22f));
                 }
                 i++; index++;
             }

@@ -38,10 +38,12 @@ Ability keys only work once that mod is switched on (F8/F9 always work).
 
 Physics mods lock while other players are in your room.
 
-## Extra mods (62 switches in total)
+## Extra mods 
 - **Ride:** jetpack (U), launch (L), feather fall, sticky tyres, no wobble, bouncy bike, auto pedal, turbo wind, heavy bike, spot book (1-4, Shift saves)
 - **World:** drunk cam, camera shake, dutch angle, upside down, speed zoom, lights out, mute, exploding props, earthquake, ramp spawner (P), box wall (O), random gravity, chaos mode
 - **More:** ghost rider, rainbow rider, rider size, headlight, disco torch, run timer (I), crosshair, compass, altitude, G-meter, stunt score
+
+- **Even more:** backflip (F), barrel roll (M), tornado, parachute (Space), blink (Y), auto checkpoint (Backspace), bubbles, galaxy, toxic cloud, halo, meteors, confetti, code rain, key display, trip meter, speed graph, session clock
 
 ## Credits
 Original code. [DescendersSandboxModKit](https://github.com/NateHyden/DescendersSandboxModKit) by NateHyden

@@ -8,7 +8,7 @@ using Random = UnityEngine.Random;
 namespace DescenderCool
 {
     // Self-contained mods. Each one is isolated: if it throws, only that mod switches off.
-    public static class Extras
+    public static partial class Extras
     {
         private static Mod Add(int tab, string name, string key, bool physics)
         {
@@ -36,6 +36,7 @@ namespace DescenderCool
             CameraMods();
             WorldMods();
             HudMods();
+            MoreMods();
         }
 
         public static void Update() { Run(0); }
