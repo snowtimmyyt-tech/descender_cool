@@ -43,8 +43,8 @@ namespace DescenderCool
             if (wheelHeld) { wheelHeld = false; Release(); }
             Open = !Open;
             dragging = false;
-            if (Open) { Grab(); }
-            else Release();
+            if (Open) { Grab(); MenuFx.Opened(); }
+            else { Release(); MenuFx.Closed(CX, CY); }
         }
 
         private static void Grab() { cursorWas = Cursor.visible; lockWas = Cursor.lockState; }
@@ -108,7 +108,7 @@ namespace DescenderCool
                 repaintDt = Mathf.Min(0.05f, now - lastRepaint);
                 if (now > lastRepaint) fps = Mathf.Lerp(fps, 1f / (now - lastRepaint), 0.05f);
                 lastRepaint = now;
-                anim = Mathf.MoveTowards(anim, Open ? 1f : 0f, repaintDt * 3f);
+                anim = Mathf.MoveTowards(anim, Open && MenuFx.Ready ? 1f : 0f, repaintDt * 3f);
                 wheelAnim = Mathf.MoveTowards(wheelAnim, wheelHeld ? 1f : 0f, repaintDt * 6f);
             }
 
@@ -123,12 +123,11 @@ namespace DescenderCool
 
             if (anim > 0f)
             {
-                float u = anim - 1f;
-                float ease = 1f + 2.7f * u * u * u + 1.7f * u * u;   // slight overshoot
-                float ox = (ease - 1f) * 620f;
+                const float ox = 0f;   // the ring bursts into place where the orbs collide
                 if (paint)
                 {
                     global::DescenderCool.Draw.Box(new Rect(0, 0, sw, sh), new Color(0f, 0.01f, 0.05f, 0.4f * anim));
+                    MenuFx.Back(sw, sh, CX + ox, CY, anim);
                     Flakes(sw, sh);
                     DrawHub(CX + ox, CY, now);
                 }
@@ -139,8 +138,12 @@ namespace DescenderCool
                 {
                     if (boltUntil > now)
                         global::DescenderCool.Draw.Bolt(new Vector2(CX + ox + R * 0.8f, CY), boltTo, 13f, global::DescenderCool.Draw.Fade(Accent, 0.9f));
-                    Fx.DrawScreen(anim);
                 }
+            }
+            if (paint)
+            {
+                MenuFx.Front(sw, sh, CX, CY, R, Open ? anim : 0f, repaintDt, Open);
+                if (Open || anim > 0f) Fx.DrawScreen(1f);
             }
             if (e.type == EventType.MouseUp) dragging = false;
             if (paint) { activate = false; nudge = 0f; }
@@ -238,17 +241,20 @@ namespace DescenderCool
         private static void DrawFooter(float cx, float cy)
         {
             bool paint = Event.current.type == EventType.Repaint;
-            Rect look = new Rect(cx - 150f, cy + R + 26f, 140f, 34f);
-            Rect off = new Rect(cx + 10f, cy + R + 26f, 140f, 34f);
+            Rect look = new Rect(cx - 205f, cy + R + 26f, 150f, 34f);
+            Rect off = new Rect(cx - 45f, cy + R + 26f, 110f, 34f);
+            Rect show = new Rect(cx + 75f, cy + R + 26f, 130f, 34f);
+            if (Click(show)) { MenuFx.Level = (MenuFx.Level + 2) % 3; PlayerPrefs.SetInt("dcool.fx", MenuFx.Level); PlayerPrefs.Save(); }
             if (Click(look))
             {
                 theme = (Theme + 1) % Themes.Length;
                 PlayerPrefs.SetInt("dcool.theme", theme);
                 PlayerPrefs.Save();
             }
-            if (Click(off)) { Mods.AllOff(); Toast("ALL MODS OFF"); }
+            if (Click(off)) { Mods.AllOff(); Toast("ALL MODS OFF"); MenuFx.Closed(cx, cy); }
             if (!paint) return;
             global::DescenderCool.Draw.Pill(look, "THEME: " + Themes[Theme], 12, Accent, 0.15f);
+            global::DescenderCool.Draw.Pill(show, MenuFx.Level == 2 ? "FX: MAX" : MenuFx.Level == 1 ? "FX: LOW" : "FX: OFF", 12, Accent, MenuFx.Level * 0.2f);
             global::DescenderCool.Draw.Pill(off, "ALL OFF", 14, new Color(1f, 0.2f, 0.2f), 0.6f);
         }
 
@@ -275,6 +281,7 @@ namespace DescenderCool
                 if (clicked)
                 {
                     Flip(m);
+                    MenuFx.Toggled(new Vector2(r.x + w * 0.5f, r.y + h * 0.5f), m.On);
                     focus = m; cursor = i;
                     boltTo = new Vector2(r.x, r.y + h * 0.5f);
                     boltUntil = now + 0.25f;

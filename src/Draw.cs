@@ -7,6 +7,7 @@ namespace DescenderCool
     public static class Draw
     {
         public static Texture2D Solid, Glow, Star, Disc, Ring, Hex, Capsule, CapsuleEdge;
+        public static Texture2D[] Shards;
         private static GUIStyle style;
 
         public static void Init()
@@ -20,6 +21,30 @@ namespace DescenderCool
             Hex = Shape(256, 256, 2);
             Capsule = Shape(192, 48, 3);
             CapsuleEdge = Shape(192, 48, 4);
+            // crystal shards baked at eight angles, so they can tumble without rotating the GUI
+            Shards = new Texture2D[8];
+            for (int i = 0; i < 8; i++) Shards[i] = Crystal(48, i * 0.3927f);
+        }
+
+        private static Texture2D Crystal(int size, float angle)
+        {
+            Texture2D t = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            t.hideFlags = HideFlags.HideAndDontSave;
+            t.wrapMode = TextureWrapMode.Clamp;
+            float c = Mathf.Cos(angle), s = Mathf.Sin(angle);
+            for (int x = 0; x < size; x++)
+                for (int y = 0; y < size; y++)
+                {
+                    float px = (x + 0.5f) / size * 2f - 1f, py = (y + 0.5f) / size * 2f - 1f;
+                    float u = px * c + py * s, v = py * c - px * s;
+                    float d = Mathf.Abs(u) / 0.95f + Mathf.Abs(v) / 0.26f;
+                    float a = Mathf.Clamp01((1f - d) * 7f);
+                    a *= v > 0f ? 0.55f : 0.9f;                       // two facets
+                    if (Mathf.Abs(v) < 0.025f && d < 1f) a = 1f;      // bright ridge
+                    t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            t.Apply();
+            return t;
         }
 
         // Anti-aliased shapes from their distance to the edge (negative means inside).

@@ -14,6 +14,7 @@ namespace DescenderCool
         public override void OnInitializeMelon()
         {
             Extras.Register();
+            MenuFx.Level = Mathf.Clamp(PlayerPrefs.GetInt("dcool.fx", 2), 0, 2);
         }
 
         public override void OnUpdate()
