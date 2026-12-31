@@ -1,23 +1,26 @@
+using System;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace DescenderCool
 {
+    // Ice-neon ring menu: round hub on the left, mod pills on the right, hold-V quick wheel.
     public static class Menu
     {
         public static bool Open;
-        private static float anim, tabX, toastUntil, ambient, repaintDt, lastRepaint;
-        private static int tab, theme = -1, row, rows, dragging = -1;
-        private static bool activate;
+        private static float anim, wheelAnim, toastUntil, repaintDt, lastRepaint, ambient, boltUntil, fps = 60f;
+        private static int tab, theme = -1, cursor, picked = -1;
+        private static Mod focus = Mods.Boost;
+        private static bool activate, dragging, wheelHeld, cursorWas;
         private static float nudge;
+        private static Vector2 boltTo;
         private static string toast = "";
-        private static readonly float[] knob = new float[16];
-        private static readonly string[] Tabs = { "RIDE", "TRAILS", "WORLD", "STYLE" };
-        private static readonly string[] Themes = { "NEON", "INFERNO", "ICE", "TOXIC", "RAINBOW" };
-        private static readonly float[] Hues = { 0.86f, 0.05f, 0.54f, 0.30f, 0f };
-        private const float W = 560f, H = 520f;
-        private static float wx, wy;
-        private static bool cursorWas;
         private static CursorLockMode lockWas;
+        private static readonly float[] lit = new float[64];
+
+        private static readonly string[] Themes = { "FROST", "EMBER", "TOXIC", "PLASMA", "AURORA" };
+        private static readonly float[] Hues = { 0.55f, 0.06f, 0.33f, 0.83f, 0f };
+        private const float CX = 330f, CY = 370f, R = 235f;
 
         private static int Theme
         {
@@ -26,39 +29,71 @@ namespace DescenderCool
 
         private static float Hue
         {
-            get { return Theme == 4 ? Mathf.Repeat(Time.unscaledTime * 0.12f, 1f) : Hues[Theme]; }
+            get { return Theme == 4 ? Mathf.Repeat(Time.unscaledTime * 0.08f, 1f) : Hues[Theme]; }
         }
 
-        public static Color Accent { get { return Color.HSVToRGB(Hue, 0.85f, 1f); } }
+        public static Color Accent { get { return Color.HSVToRGB(Hue, 0.82f, 1f); } }
 
         public static void Toast(string s) { toast = s; toastUntil = Time.unscaledTime + 2.5f; }
 
         public static void Toggle()
         {
+            if (wheelHeld) { wheelHeld = false; Release(); }
             Open = !Open;
-            dragging = -1;
-            if (Open) { cursorWas = Cursor.visible; lockWas = Cursor.lockState; }
-            else { Cursor.visible = cursorWas; Cursor.lockState = lockWas; }
+            dragging = false;
+            if (Open) { Grab(); }
+            else Release();
         }
 
-        // Keyboard: Q/E switch tab, arrows move and adjust, Enter toggles.
+        private static void Grab() { cursorWas = Cursor.visible; lockWas = Cursor.lockState; }
+        private static void Release() { Cursor.visible = cursorWas; Cursor.lockState = lockWas; }
+
+        // True while the mouse belongs to us.
+        public static bool WantsMouse { get { return Open || wheelHeld; } }
+
         public static void Keys()
         {
-            if (!Open) return;
+            if (!Open)
+            {
+                if (Input.GetKeyDown(KeyCode.V)) { wheelHeld = true; picked = -1; Grab(); }
+                if (wheelHeld && !Input.GetKey(KeyCode.V))
+                {
+                    wheelHeld = false;
+                    Release();
+                    if (picked >= 0) Flip(Mods.Wheel[picked]);
+                }
+                return;
+            }
+            wheelHeld = false;
             if (Input.GetKeyDown(KeyCode.E)) SetTab(tab + 1);
             if (Input.GetKeyDown(KeyCode.Q)) SetTab(tab - 1);
-            if (rows > 0 && Input.GetKeyDown(KeyCode.DownArrow)) row = (row + 1) % rows;
-            if (rows > 0 && Input.GetKeyDown(KeyCode.UpArrow)) row = (row + rows - 1) % rows;
+            int count = InTab(tab);
+            int move = (Input.GetKeyDown(KeyCode.DownArrow) ? 2 : 0) - (Input.GetKeyDown(KeyCode.UpArrow) ? 2 : 0);
+            if (Input.GetKeyDown(KeyCode.Tab)) move = 1;
+            if (move != 0) { cursor = (cursor + move + count) % count; focus = Nth(tab, cursor); }
             if (Input.GetKeyDown(KeyCode.Return)) activate = true;
             if (Input.GetKeyDown(KeyCode.RightArrow)) nudge = 0.05f;
             if (Input.GetKeyDown(KeyCode.LeftArrow)) nudge = -0.05f;
         }
 
+        private static int InTab(int t) { int n = 0; foreach (Mod m in Mods.All) if (m.Tab == t) n++; return n; }
+
+        private static Mod Nth(int t, int i)
+        {
+            foreach (Mod m in Mods.All) if (m.Tab == t && i-- == 0) return m;
+            return Mods.All[0];
+        }
+
         private static void SetTab(int i)
         {
-            tab = (i + Tabs.Length) % Tabs.Length;
-            row = 0; dragging = -1;
-            for (int k = 0; k < knob.Length; k++) knob[k] = 0f;
+            tab = (i + Mods.Tabs.Length) % Mods.Tabs.Length;
+            cursor = 0; focus = Nth(tab, 0); dragging = false;
+        }
+
+        private static void Flip(Mod m)
+        {
+            m.On = !m.On;
+            Toast(m.Name + (m.On ? "  ON" : "  OFF") + (m.On && m.Key.Length > 0 ? "   (" + m.Key + ")" : ""));
         }
 
         public static void Draw_()
@@ -69,248 +104,249 @@ namespace DescenderCool
             if (paint)
             {
                 repaintDt = Mathf.Min(0.05f, now - lastRepaint);
+                if (now > lastRepaint) fps = Mathf.Lerp(fps, 1f / (now - lastRepaint), 0.05f);
                 lastRepaint = now;
-                anim = Mathf.MoveTowards(anim, Open ? 1f : 0f, repaintDt * 2.8f);
+                anim = Mathf.MoveTowards(anim, Open ? 1f : 0f, repaintDt * 3f);
+                wheelAnim = Mathf.MoveTowards(wheelAnim, wheelHeld ? 1f : 0f, repaintDt * 6f);
             }
 
-            float scale = Mathf.Min(Screen.height / 720f, Screen.width / 900f);
-            float sw = Screen.width / scale;
+            float scale = Mathf.Min(Screen.height / 720f, Screen.width / 1060f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            float sw = Screen.width / scale, sh = Screen.height / scale;
 
             if (paint && toastUntil > now)
-                global::DescenderCool.Draw.Text(new Rect(0, 30, Screen.width, 30), toast, 22, Accent, TextAnchor.MiddleCenter);
+                global::DescenderCool.Draw.Pill(new Rect(sw * 0.5f - 160f, 22f, 320f, 36f), toast, 15, Accent, 0.35f);
 
-            if (anim <= 0f) return;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            if (wheelAnim > 0f && !Open) DrawWheel(sw, sh, now);
 
-            // overshooting "back" ease for the slide in
-            float u = anim - 1f;
-            float ease = 1f + 2.7f * u * u * u + 1.7f * u * u;
-            wx = -W + (W + 40f) * ease;
-            wy = 90f;
-
-            if (paint)
+            if (anim > 0f)
             {
-                DrawBackdrop(sw, now);
-                DrawFrame(now);
+                float u = anim - 1f;
+                float ease = 1f + 2.7f * u * u * u + 1.7f * u * u;   // slight overshoot
+                float ox = (ease - 1f) * 620f;
+                if (paint)
+                {
+                    global::DescenderCool.Draw.Box(new Rect(0, 0, sw, sh), new Color(0f, 0.01f, 0.05f, 0.4f * anim));
+                    Flakes(sw, sh);
+                    DrawHub(CX + ox, CY, now);
+                }
+                DrawTabs(CX + ox, CY);
+                DrawFooter(CX + ox, CY);
+                DrawPanel(CX + ox + R + 55f, now);
+                if (paint)
+                {
+                    if (boltUntil > now)
+                        global::DescenderCool.Draw.Bolt(new Vector2(CX + ox + R * 0.8f, CY), boltTo, 13f, global::DescenderCool.Draw.Fade(Accent, 0.9f));
+                    Fx.DrawScreen(anim);
+                }
             }
-            DrawTitle(now);
-            DrawTabs();
-            DrawPage();
-            if (paint)
-            {
-                global::DescenderCool.Draw.Text(new Rect(wx, wy + H - 34, W, 24),
-                    "INSERT / F7 close    Q / E tabs    ARROWS + ENTER", 12, new Color(1, 1, 1, 0.5f), TextAnchor.MiddleCenter);
-                Fx.DrawScreen(anim);
-            }
-            if (e.type == EventType.MouseUp) dragging = -1;
+            if (e.type == EventType.MouseUp) dragging = false;
             if (paint) { activate = false; nudge = 0f; }
             GUI.matrix = Matrix4x4.identity;
         }
 
-        private static void DrawBackdrop(float sw, float now)
+        private static void Flakes(float sw, float sh)
         {
-            global::DescenderCool.Draw.Box(new Rect(0, 0, sw, Screen.height), new Color(0f, 0f, 0.03f, 0.35f * anim));
             ambient += repaintDt;
-            while (ambient > 0.06f)
+            while (ambient > 0.09f)
             {
-                ambient -= 0.06f;
-                Color c = Color.HSVToRGB(Mathf.Repeat(Hue + Random.Range(-0.1f, 0.1f), 1f), 0.6f, 1f);
-                Fx.Add(false, new Vector3(wx + Random.Range(0f, W), wy + H, 0f),
-                       new Vector3(Random.Range(-25f, 25f), Random.Range(-160f, -60f), 0f),
-                       c, Random.Range(1.5f, 3f), Random.Range(5f, 18f), 0f, Random.value < 0.3f);
+                ambient -= 0.09f;
+                Fx.Add(false, new Vector3(Random.Range(0f, sw), -10f, 0f),
+                       new Vector3(Random.Range(-20f, 20f), Random.Range(70f, 150f), 0f),
+                       Color.HSVToRGB(Hue, 0.25f, 1f), Random.Range(3f, 5f), Random.Range(4f, 12f), 0f, Random.value < 0.4f);
             }
         }
 
-        private static void DrawFrame(float now)
+        private static void DrawHub(float cx, float cy, float now)
         {
-            global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Glow, wx + W * 0.5f, wy + H * 0.5f, W * 1.9f,
-                                              global::DescenderCool.Draw.Fade(Accent, 0.22f));
-            global::DescenderCool.Draw.Box(new Rect(wx, wy, W, H), new Color(0.035f, 0.035f, 0.08f, 0.95f));
-            // two comets chasing each other round the border
-            float per = 2f * (W + H);
-            for (int c = 0; c < 2; c++)
-                for (int i = 0; i < 46; i++)
+            Color a = Accent, soft = global::DescenderCool.Draw.Fade(Accent, 0.35f);
+            Texture2D disc = global::DescenderCool.Draw.Disc, ring = global::DescenderCool.Draw.Ring, glow = global::DescenderCool.Draw.Glow;
+
+            global::DescenderCool.Draw.Sprite(glow, cx, cy, R * 3.1f, global::DescenderCool.Draw.Fade(a, 0.4f));
+            global::DescenderCool.Draw.Sprite(disc, cx, cy, R * 2f, new Color(0.015f, 0.05f, 0.13f, 0.94f));
+            // drifting mist inside the hub
+            for (int i = 0; i < 7; i++)
+            {
+                float t = now * (0.25f + i * 0.04f) + i * 0.9f;
+                global::DescenderCool.Draw.Sprite(glow, cx + Mathf.Cos(t) * R * 0.55f, cy + Mathf.Sin(t) * R * 0.55f, R * 0.8f,
+                                                  global::DescenderCool.Draw.Fade(a, 0.16f));
+            }
+            global::DescenderCool.Draw.Sprite(ring, cx, cy, R * 2f, a);
+            global::DescenderCool.Draw.Sprite(ring, cx, cy, R * 1.72f, soft);
+            // segmented outer band, slowly turning
+            for (int i = 0; i < 6; i++)
+                global::DescenderCool.Draw.Arc(cx, cy, R + 12f, now * 14f + i * 60f, 44f, 7f, global::DescenderCool.Draw.Fade(a, 0.85f));
+            for (int i = 0; i < 3; i++)
+                global::DescenderCool.Draw.Arc(cx, cy, R - 17f, -now * 40f + i * 120f, 30f, 4f, Color.white);
+            for (int i = 0; i < 48; i++)
+            {
+                float t = i * 0.1309f;
+                global::DescenderCool.Draw.Sprite(disc, cx + Mathf.Cos(t) * (R - 30f), cy + Mathf.Sin(t) * (R - 30f), i % 4 == 0 ? 5f : 2.5f, soft);
+            }
+
+            // hex core with clock, speed and frame rate
+            global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Hex, cx, cy + 14f, 270f, a);
+            global::DescenderCool.Draw.Text(new Rect(cx - 100f, cy - 78f, 120f, 26f), DateTime.Now.ToString("HH:mm"), 20, Color.white, TextAnchor.MiddleRight);
+            global::DescenderCool.Draw.Text(new Rect(cx + 28f, cy - 78f, 90f, 26f), Mathf.RoundToInt(fps) + " FPS", 13, new Color(0.45f, 1f, 0.65f), TextAnchor.MiddleLeft);
+            Wheel(cx, cy + 6f, now);
+            global::DescenderCool.Draw.Text(new Rect(cx - 90f, cy + 58f, 180f, 36f), Mathf.RoundToInt(Ride.Speed) + " KM/H", 24, Color.white, TextAnchor.MiddleCenter);
+            global::DescenderCool.Draw.Text(new Rect(cx - 90f, cy + 98f, 180f, 20f), Ride.Online ? "ONLINE - MODS LOCKED" : "SOLO RIDE", 12,
+                                            Ride.Online ? new Color(1f, 0.4f, 0.35f) : new Color(0.45f, 1f, 0.85f), TextAnchor.MiddleCenter);
+
+            global::DescenderCool.Draw.Pill(new Rect(cx - 100f, cy - R - 62f, 200f, 34f), "DESCENDER COOL", 15, a, 0.3f);
+        }
+
+        // Little spinning bike wheel as the emblem.
+        private static void Wheel(float x, float y, float now)
+        {
+            global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Ring, x, y, 88f, Color.white);
+            float spin = now * (1.5f + Ride.Speed * 0.1f);
+            for (int i = 0; i < 6; i++)
+                for (int k = 1; k < 9; k++)
                 {
-                    float d = Mathf.Repeat(now * 320f + c * per * 0.5f - i * 7f, per);
-                    float x, y;
-                    if (d < W) { x = wx + d; y = wy; }
-                    else if (d < W + H) { x = wx + W; y = wy + d - W; }
-                    else if (d < 2 * W + H) { x = wx + W - (d - W - H); y = wy + H; }
-                    else { x = wx; y = wy + H - (d - 2 * W - H); }
-                    float f = 1f - i / 46f;
-                    Color col = Color.HSVToRGB(Mathf.Repeat(Hue + c * 0.15f, 1f), 0.8f, 1f);
-                    global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Glow, x, y, 6f + 18f * f,
-                                                      global::DescenderCool.Draw.Fade(col, f));
+                    float t = spin + i * 1.047f;
+                    global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Disc, x + Mathf.Cos(t) * k * 4.6f, y + Mathf.Sin(t) * k * 4.6f, 3f, Accent);
                 }
+            global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Glow, x, y, 36f, Color.white);
         }
 
-        private static void DrawTitle(float now)
+        private static bool Click(Rect r)
         {
-            const string title = "DESCENDER COOL";
-            float x = wx + (W - title.Length * 26f) * 0.5f;
-            for (int i = 0; i < title.Length; i++)
-            {
-                Color c = Color.HSVToRGB(Mathf.Repeat(Hue + Mathf.Sin(now * 1.5f + i * 0.35f) * 0.1f, 1f), 0.6f, 1f);
-                global::DescenderCool.Draw.Text(new Rect(x + i * 26f - 4f, wy + 14f + Mathf.Sin(now * 3f + i * 0.5f) * 4f, 34f, 44f),
-                                                title.Substring(i, 1), 30, c, TextAnchor.MiddleCenter);
-            }
-            if (Ride.Online)
-                global::DescenderCool.Draw.Text(new Rect(wx, wy + 56f, W, 18f), "OTHER PLAYERS HERE - RIDE MODS LOCKED",
-                                                12, new Color(1f, 0.35f, 0.3f), TextAnchor.MiddleCenter);
-        }
-
-        private static void DrawTabs()
-        {
-            float tw = (W - 40f) / Tabs.Length, y = wy + 80f;
-            if (Event.current.type == EventType.Repaint)
-            {
-                tabX = Mathf.Lerp(tabX, tab * tw, 1f - Mathf.Exp(-14f * repaintDt));
-                global::DescenderCool.Draw.Box(new Rect(wx + 20f + tabX, y, tw, 34f), global::DescenderCool.Draw.Fade(Accent, 0.35f));
-                global::DescenderCool.Draw.Box(new Rect(wx + 20f + tabX, y + 32f, tw, 3f), Accent);
-            }
-            for (int i = 0; i < Tabs.Length; i++)
-            {
-                Rect r = new Rect(wx + 20f + i * tw, y, tw, 34f);
-                if (GUI.Button(r, "", GUIStyle.none)) { SetTab(i); Pop(); }
-                global::DescenderCool.Draw.Text(r, Tabs[i], 15, Color.white, TextAnchor.MiddleCenter);
-            }
-        }
-
-        private static void Pop()
-        {
+            if (!GUI.Button(r, "", GUIStyle.none)) return false;
             Vector2 m = Event.current.mousePosition;
-            Fx.Burst(false, new Vector3(m.x, m.y, 0f), 190f, 18, 14f, Hue);
+            Fx.Burst(false, new Vector3(m.x, m.y, 0f), 170f, 14, 13f, Hue);
+            Fx.Ring(false, new Vector3(m.x, m.y, 0f), Accent, 0.45f, 130f);
+            return true;
         }
 
-        private static void DrawPage()
+        private static void DrawTabs(float cx, float cy)
         {
-            int n = 0;
-            if (tab == 0)
+            // four pills following the top curve of the hub
+            float[] dx = { -168f, -84f, 4f, 92f };
+            float[] dy = { -116f, -158f, -158f, -116f };
+            for (int i = 0; i < Mods.Tabs.Length; i++)
             {
-                Toggle(ref n, "Rocket Boost  [hold B]", ref Ride.Boost);
-                Slider(ref n, "Boost power", ref Ride.BoostPower, 5f, 80f);
-                Toggle(ref n, "Super Jump  [J]", ref Ride.SuperJump);
-                Slider(ref n, "Jump power", ref Ride.JumpPower, 3f, 30f);
-                Toggle(ref n, "Hover  [hold K]", ref Ride.Hover);
-                Toggle(ref n, "Air Brake  [hold N]", ref Ride.AirBrake);
-                Hint(n, "F8 save spot    F9 teleport back");
+                Rect r = new Rect(cx + dx[i], cy + dy[i], 76f, 30f);
+                if (Click(r)) SetTab(i);
+                if (Event.current.type == EventType.Repaint)
+                    global::DescenderCool.Draw.Pill(r, Mods.Tabs[i], 12, Accent, i == tab ? 1f : 0f);
             }
-            else if (tab == 1)
+        }
+
+        private static void DrawFooter(float cx, float cy)
+        {
+            bool paint = Event.current.type == EventType.Repaint;
+            Rect look = new Rect(cx - 150f, cy + R + 26f, 140f, 34f);
+            Rect off = new Rect(cx + 10f, cy + R + 26f, 140f, 34f);
+            if (Click(look))
             {
-                Toggle(ref n, "Rainbow Trail", ref Effects.RainbowTrail);
-                Toggle(ref n, "Fire Trail", ref Effects.FireTrail);
-                Toggle(ref n, "Star Sparkles", ref Effects.Sparkles);
-                Toggle(ref n, "Landing Explosion", ref Effects.LandingBurst);
-                Toggle(ref n, "Sky Fireworks", ref Effects.Fireworks);
-                Toggle(ref n, "Snowfall", ref Effects.Snow);
+                theme = (Theme + 1) % Themes.Length;
+                PlayerPrefs.SetInt("dcool.theme", theme);
+                PlayerPrefs.Save();
             }
-            else if (tab == 2)
+            if (Click(off)) { Mods.AllOff(); Toast("ALL MODS OFF"); }
+            if (!paint) return;
+            global::DescenderCool.Draw.Pill(look, "THEME: " + Themes[Theme], 12, Accent, 0.15f);
+            global::DescenderCool.Draw.Pill(off, "ALL OFF", 14, new Color(1f, 0.2f, 0.2f), 0.6f);
+        }
+
+        private static void DrawPanel(float x, float now)
+        {
+            bool paint = Event.current.type == EventType.Repaint;
+            const float y = 190f, w = 172f, h = 40f, gap = 12f;
+            if (paint)
             {
-                Toggle(ref n, "Custom Gravity", ref Ride.CustomGravity);
-                Slider(ref n, "Gravity  x", ref Ride.GravityScale, 0.1f, 3f);
-                Toggle(ref n, "Time Warp", ref Ride.TimeWarp);
-                Slider(ref n, "Game speed  x", ref Ride.TimeScale, 0.1f, 2f);
-                Toggle(ref n, "Custom FOV", ref Effects.CustomFov);
-                Slider(ref n, "Field of view", ref Effects.Fov, 50f, 130f);
-                Toggle(ref n, "Theme Fog", ref Effects.Fog);
-                Slider(ref n, "Fog density", ref Effects.FogAmount, 0.002f, 0.08f);
+                global::DescenderCool.Draw.Text(new Rect(x + 4f, y - 40f, 200f, 24f), Mods.Tabs[tab] + " MODS", 18, Color.white, TextAnchor.MiddleLeft);
+                global::DescenderCool.Draw.Text(new Rect(x + w, y - 40f, w + gap - 4f, 24f), (tab + 1) + " / " + Mods.Tabs.Length, 13, Accent, TextAnchor.MiddleRight);
+                global::DescenderCool.Draw.Box(new Rect(x, y - 12f, w * 2f + gap, 2f), Accent);
             }
-            else
+            int i = 0, index = 0;
+            foreach (Mod m in Mods.All)
             {
-                Toggle(ref n, "Speedometer HUD", ref Effects.Speedo);
-                Toggle(ref n, "Speed Lines", ref Effects.SpeedLines);
-                Toggle(ref n, "Disco Mode (flashing)", ref Effects.Disco);
-                if (Button(ref n, "Menu theme:  " + Themes[Theme]))
+                if (m.Tab != tab) { index++; continue; }
+                Rect r = new Rect(x + (i % 2) * (w + gap), y + (i / 2) * (h + gap), w, h);
+                bool hover = r.Contains(Event.current.mousePosition);
+                bool clicked = Click(r);
+                if (paint && activate && cursor == i) clicked = true;
+                if (clicked)
                 {
-                    theme = (Theme + 1) % Themes.Length;
-                    PlayerPrefs.SetInt("dcool.theme", theme);
-                    PlayerPrefs.Save();
+                    Flip(m);
+                    focus = m; cursor = i;
+                    boltTo = new Vector2(r.x, r.y + h * 0.5f);
+                    boltUntil = now + 0.25f;
                 }
-                if (Button(ref n, "PANIC - turn everything off")) AllOff();
+                if (paint)
+                {
+                    lit[index] = Mathf.MoveTowards(lit[index], m.On ? 1f : 0f, repaintDt * 6f);
+                    Rect d = hover || cursor == i ? new Rect(r.x - 4f, r.y - 2f, r.width + 8f, r.height + 4f) : r;
+                    global::DescenderCool.Draw.Pill(d, m.Name, 13, Accent, lit[index]);
+                }
+                i++; index++;
             }
-            rows = n;
+            Settings(x, y + ((i + 1) / 2) * (h + gap) + 14f, w * 2f + gap);
         }
 
-        private static void AllOff()
+        private static void Settings(float x, float y, float w)
         {
-            Ride.Boost = Ride.SuperJump = Ride.AirBrake = Ride.Hover = Ride.TimeWarp = Ride.CustomGravity = false;
-            Effects.RainbowTrail = Effects.FireTrail = Effects.Sparkles = Effects.LandingBurst = Effects.Fireworks = false;
-            Effects.Snow = Effects.SpeedLines = Effects.Disco = Effects.CustomFov = Effects.Fog = false;
-            Toast("All mods off");
-        }
-
-        private static Rect Row(int n) { return new Rect(wx + 24f, wy + 130f + n * 43f, W - 48f, 37f); }
-
-        private static bool Back(int n, Rect r)
-        {
-            bool hover = r.Contains(Event.current.mousePosition);
-            if (hover && Event.current.type == EventType.MouseMove) row = n;
-            bool hot = hover || row == n;
-            if (Event.current.type == EventType.Repaint)
-            {
-                global::DescenderCool.Draw.Box(r, new Color(1f, 1f, 1f, hot ? 0.11f : 0.04f));
-                if (hot) global::DescenderCool.Draw.Box(new Rect(r.x, r.y, 4f, r.height), Accent);
-            }
-            return hot;
-        }
-
-        private static void Label(Rect r, bool hot, string s)
-        {
-            global::DescenderCool.Draw.Text(new Rect(r.x + (hot ? 22f : 14f), r.y, r.width, r.height), s, 16, Color.white, TextAnchor.MiddleLeft);
-        }
-
-        private static bool Button(ref int n, string label)
-        {
-            int i = n++;
-            Rect r = Row(i);
-            Label(r, Back(i, r), label);
-            bool clicked = GUI.Button(r, "", GUIStyle.none);
-            if (clicked) Pop();
-            if (activate && row == i && Event.current.type == EventType.Repaint) clicked = true;
-            return clicked;
-        }
-
-        private static void Toggle(ref int n, string label, ref bool value)
-        {
-            int i = n;
-            if (Button(ref n, label)) value = !value;
-            if (Event.current.type != EventType.Repaint) return;
-            knob[i] = Mathf.MoveTowards(knob[i], value ? 1f : 0f, repaintDt * 7f);
-            Rect r = Row(i);
-            float x = r.x + r.width - 66f, y = r.y + 8f;
-            global::DescenderCool.Draw.Box(new Rect(x, y, 50f, 21f), Color.Lerp(new Color(0.2f, 0.2f, 0.28f), Accent, knob[i]));
-            float cx = x + 11f + 28f * knob[i];
-            if (value) global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Glow, cx, y + 10.5f, 48f, global::DescenderCool.Draw.Fade(Accent, 0.8f));
-            global::DescenderCool.Draw.Box(new Rect(cx - 8f, y + 3f, 16f, 15f), Color.white);
-        }
-
-        private static void Slider(ref int n, string label, ref float value, float min, float max)
-        {
-            int i = n++;
-            Rect r = Row(i);
-            bool hot = Back(i, r);
-            Rect bar = new Rect(r.x + 230f, r.y + 15f, 200f, 7f);
             Event e = Event.current;
-            if (e.type == EventType.MouseDown && new Rect(bar.x - 8f, r.y, bar.width + 16f, r.height).Contains(e.mousePosition))
+            Mod m = focus;
+            Rect bar = new Rect(x + 16f, y + 66f, w - 32f, 6f);
+            if (m.SliderName != null)
             {
-                dragging = i; e.Use();
+                if (e.type == EventType.MouseDown && new Rect(bar.x - 8f, bar.y - 14f, bar.width + 16f, 34f).Contains(e.mousePosition))
+                {
+                    dragging = true; e.Use();
+                }
+                if (dragging && Input.GetMouseButton(0))
+                    m.Value = Mathf.Lerp(m.Min, m.Max, Mathf.Clamp01((e.mousePosition.x - bar.x) / bar.width));
             }
-            if (dragging == i && Input.GetMouseButton(0))
-                value = Mathf.Lerp(min, max, Mathf.Clamp01((e.mousePosition.x - bar.x) / bar.width));
             if (e.type != EventType.Repaint) return;
-            if (row == i && nudge != 0f) value = Mathf.Clamp(value + nudge * (max - min), min, max);
-            float t = Mathf.Clamp01((value - min) / (max - min));
-            Label(r, hot, label);
-            global::DescenderCool.Draw.Box(bar, new Color(0.2f, 0.2f, 0.28f));
+
+            global::DescenderCool.Draw.Box(new Rect(x, y, w, 88f), new Color(0.02f, 0.05f, 0.11f, 0.85f));
+            global::DescenderCool.Draw.Box(new Rect(x, y, 3f, 88f), Accent);
+            string title = m.Name + (m.Key.Length > 0 ? "   [" + m.Key + "]" : "");
+            global::DescenderCool.Draw.Text(new Rect(x + 16f, y + 8f, w, 22f), title, 14, Color.white, TextAnchor.MiddleLeft);
+            if (m.SliderName == null)
+            {
+                global::DescenderCool.Draw.Text(new Rect(x + 16f, y + 40f, w, 22f), "No settings  -  click to switch on or off", 12, Accent, TextAnchor.MiddleLeft);
+                return;
+            }
+            if (nudge != 0f) m.Value = Mathf.Clamp(m.Value + nudge * (m.Max - m.Min), m.Min, m.Max);
+            float t = Mathf.Clamp01((m.Value - m.Min) / (m.Max - m.Min));
+            global::DescenderCool.Draw.Text(new Rect(x + 16f, y + 34f, w - 32f, 22f), m.SliderName + "  " + m.Value.ToString(m.Max < 1f ? "0.000" : "0.0"), 13, Accent, TextAnchor.MiddleLeft);
+            global::DescenderCool.Draw.Box(bar, new Color(0.15f, 0.2f, 0.32f));
             global::DescenderCool.Draw.Box(new Rect(bar.x, bar.y, bar.width * t, bar.height), Accent);
-            global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Star, bar.x + bar.width * t, bar.y + 3.5f, 30f, Color.white);
-            global::DescenderCool.Draw.Text(new Rect(bar.x + 212f, r.y, 70f, r.height),
-                                            value.ToString(max < 1f ? "0.000" : "0.0"), 14, Color.white, TextAnchor.MiddleLeft);
+            global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Glow, bar.x + bar.width * t, bar.y + 3f, 40f, Accent);
+            global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Disc, bar.x + bar.width * t, bar.y + 3f, 16f, Color.white);
         }
 
-        private static void Hint(int n, string s)
+        // Hold V, point at a mod, let go.
+        private static void DrawWheel(float sw, float sh, float now)
         {
-            global::DescenderCool.Draw.Text(Row(n), s, 14, Accent, TextAnchor.MiddleCenter);
+            float cx = sw * 0.5f, cy = sh * 0.5f;
+            if (Event.current.type != EventType.Repaint) return;
+            Vector2 mouse = Event.current.mousePosition;
+            float dx = mouse.x - cx, dy = mouse.y - cy;
+            picked = -1;
+            if (wheelHeld && dx * dx + dy * dy > 60f * 60f)
+                picked = Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(dy, dx) * 57.2958f + 90f, 360f) / 45f) % 8;
+
+            global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Glow, cx, cy, 620f * wheelAnim, global::DescenderCool.Draw.Fade(Accent, 0.3f));
+            global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Disc, cx, cy, 116f * wheelAnim, new Color(0.02f, 0.05f, 0.12f, 0.92f));
+            global::DescenderCool.Draw.Sprite(global::DescenderCool.Draw.Ring, cx, cy, 118f * wheelAnim, Accent);
+            global::DescenderCool.Draw.Arc(cx, cy, 70f * wheelAnim, now * 90f, 110f, 5f, Accent);
+            global::DescenderCool.Draw.Text(new Rect(cx - 60f, cy - 15f, 120f, 30f), "QUICK", 15, Color.white, TextAnchor.MiddleCenter);
+            for (int i = 0; i < 8; i++)
+            {
+                float a = (i * 45f - 90f) * 0.0174533f;
+                float px = cx + Mathf.Cos(a) * 190f * wheelAnim, py = cy + Mathf.Sin(a) * 160f * wheelAnim;
+                Mod m = Mods.Wheel[i];
+                float grow = i == picked ? 1.15f : 1f;
+                global::DescenderCool.Draw.Pill(new Rect(px - 66f * grow, py - 19f * grow, 132f * grow, 38f * grow), m.Name, 12,
+                                                Accent, m.On ? 1f : i == picked ? 0.5f : 0f);
+                if (i == picked)
+                    global::DescenderCool.Draw.Bolt(new Vector2(cx, cy), new Vector2(px, py), 9f, global::DescenderCool.Draw.Fade(Accent, 0.8f));
+            }
         }
     }
 }

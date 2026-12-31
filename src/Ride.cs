@@ -8,11 +8,12 @@ namespace DescenderCool
     // Physics mods. All are locked while other players share your room.
     public static class Ride
     {
-        public static bool Boost, SuperJump, AirBrake, Hover, TimeWarp, CustomGravity;
-        public static float BoostPower = 30f, JumpPower = 9f, TimeScale = 0.5f, GravityScale = 0.4f;
-        public static bool Online;
-        public static float Speed;
+        public static bool Online, Grappling;
+        public static Vector3 Anchor;
+        public static float Speed, TopSpeed, AirTime, BestAir;
 
+        private static readonly Vector3[] history = new Vector3[400];
+        private static int head, stored;
         private static GameObject player;
         private static Rigidbody body;
         private static Rigidbody[] bodies;
@@ -71,65 +72,135 @@ namespace DescenderCool
             FindPlayer();
             ApplyWorld();
             Speed = body == null ? 0f : body.velocity.magnitude * 3.6f;
-            if (body == null || Online || Menu.Open) return;
+            if (body == null) { Grappling = false; return; }
+            TopSpeed = Mathf.Max(TopSpeed, Speed);
+            if (Mathf.Abs(body.velocity.y) > 2.5f) AirTime += Time.deltaTime;
+            else { BestAir = Mathf.Max(BestAir, AirTime); AirTime = 0f; }
+            if (Online || Menu.Open) { Grappling = false; return; }
 
-            if (SuperJump && Input.GetKeyDown(KeyCode.J))
+            if (Mods.Jump.On && Input.GetKeyDown(KeyCode.J))
             {
-                foreach (Rigidbody r in bodies)
-                    if (r != null) r.velocity += Vector3.up * JumpPower;
-                Fx.Burst(true, body.position, 7f, 45, 0.3f, 0.55f);
+                Kick(Vector3.up * Mods.Jump.Value);
+                Effects.Shockwave(body.position, 0.55f);
             }
+            if (Mods.Dash.On && Input.GetKeyDown(KeyCode.H))
+            {
+                Kick(Heading() * Mods.Dash.Value);
+                Effects.Shockwave(body.position, 0.5f);
+            }
+            UpdateGrapple();
             if (Input.GetKeyDown(KeyCode.F8))
             {
                 spot = body.position; hasSpot = true;
                 Menu.Toast("SPOT SAVED  -  F9 to return");
-                Fx.Burst(true, spot, 4f, 30, 0.3f, 0.33f);
+                Effects.Shockwave(spot, 0.33f);
             }
-            if (Input.GetKeyDown(KeyCode.F9)) Teleport();
+            if (Input.GetKeyDown(KeyCode.F9))
+            {
+                if (!hasSpot) Menu.Toast("No spot yet  -  press F8 first");
+                else { MoveTo(spot + Vector3.up * 0.5f); Stop(); Effects.Shockwave(spot, 0.8f); }
+            }
         }
 
-        private static void Teleport()
+        private static void UpdateGrapple()
         {
-            if (!hasSpot) { Menu.Toast("No spot yet  -  press F8 first"); return; }
-            Vector3 delta = spot + Vector3.up * 0.5f - body.position;
-            player.transform.position += delta;
+            if (!Mods.Grapple.On || !Input.GetKey(KeyCode.G)) { Grappling = false; return; }
+            if (!Input.GetKeyDown(KeyCode.G)) return;
+            Camera cam = Camera.main;
+            RaycastHit hit;
+            // start past the rider so the ray does not catch them
+            if (cam != null && Physics.Raycast(cam.transform.position + cam.transform.forward * 8f, cam.transform.forward, out hit, 150f))
+            {
+                Anchor = hit.point;
+                Grappling = true;
+                Effects.Shockwave(Anchor, 0.55f);
+            }
+        }
+
+        private static Vector3 Heading()
+        {
+            Vector3 v = body.velocity;
+            return v.magnitude > 2f ? v.normalized : body.transform.forward;
+        }
+
+        private static void Kick(Vector3 push)
+        {
+            foreach (Rigidbody r in bodies)
+                if (r != null) r.velocity += push;
+        }
+
+        private static void Stop()
+        {
             foreach (Rigidbody r in bodies)
             {
                 if (r == null) continue;
                 r.velocity = Vector3.zero;
                 r.angularVelocity = Vector3.zero;
             }
-            Fx.Burst(true, spot, 8f, 60, 0.35f, 0.8f);
+        }
+
+        private static void MoveTo(Vector3 target)
+        {
+            player.transform.position += target - body.position;
         }
 
         public static void FixedUpdate()
         {
-            if (body == null || Online) return;
+            if (body == null || Online) { stored = 0; return; }
             float dt = Time.fixedDeltaTime;
-            bool boosting = Boost && !Menu.Open && Input.GetKey(KeyCode.B);
-            bool braking = AirBrake && !Menu.Open && Input.GetKey(KeyCode.N);
-            bool hovering = Hover && !Menu.Open && Input.GetKey(KeyCode.K);
-            Vector3 push = Vector3.zero;
-            if (boosting)
+            bool keys = !Menu.Open;
+
+            if (Mods.Rewind.On && keys && Input.GetKey(KeyCode.T))
             {
-                Vector3 v = body.velocity;
-                Vector3 dir = v.magnitude > 2f ? v.normalized : body.transform.forward;
-                push = dir * (BoostPower * dt);
+                if (stored > 0)
+                {
+                    head = (head + history.Length - 1) % history.Length;
+                    stored--;
+                    MoveTo(history[head]);
+                    Stop();
+                    Fx.Add(true, body.position, Vector3.zero, new Color(0.5f, 0.8f, 1f), 0.6f, 0.4f, 0f, true);
+                }
+                return;
+            }
+            if (Mods.Rewind.On)
+            {
+                history[head] = body.position;
+                head = (head + 1) % history.Length;
+                stored = Mathf.Min(stored + 1, history.Length);
+            }
+            else stored = 0;
+
+            Vector3 push = Vector3.zero;
+            if (Mods.Boost.On && keys && Input.GetKey(KeyCode.B))
+            {
+                Vector3 dir = Heading();
+                push = dir * (Mods.Boost.Value * dt);
                 for (int i = 0; i < 3; i++)
                     Fx.Add(true, body.position - dir * 0.8f + Random3(0.2f), -dir * 4f + Random3(1.5f),
-                           Color.HSVToRGB(UnityEngine.Random.Range(0.02f, 0.13f), 1f, 1f), 0.5f, 0.35f, -2f, false);
+                           Color.HSVToRGB(Random.Range(0.5f, 0.62f), 0.8f, 1f), 0.5f, 0.35f, -2f, false);
             }
+            if (Grappling) push += (Anchor - body.position).normalized * (Mods.Grapple.Value * dt);
+
+            bool braking = Mods.Brake.On && keys && Input.GetKey(KeyCode.N);
+            bool hovering = Mods.Hover.On && keys && Input.GetKey(KeyCode.K);
+            float limit = Mods.Limiter.Value / 3.6f;
             foreach (Rigidbody r in bodies)
             {
                 if (r == null) continue;
                 Vector3 v = r.velocity + push;
                 if (braking) v = v * Mathf.Clamp01(1f - 3f * dt);
                 if (hovering) v.y = Mathf.MoveTowards(v.y, 3f, 40f * dt);
+                if (Mods.Limiter.On && v.magnitude > limit) v = v.normalized * limit;
                 r.velocity = v;
+            }
+            if (Mods.Spin.On && keys)
+            {
+                float turn = (Input.GetKey(KeyCode.X) ? 1f : 0f) - (Input.GetKey(KeyCode.Z) ? 1f : 0f);
+                if (turn != 0f) body.angularVelocity = Vector3.up * (turn * Mods.Spin.Value);
             }
         }
 
-        private static Vector3 Random3(float s) { return UnityEngine.Random.insideUnitSphere * s; }
+        private static Vector3 Random3(float s) { return Random.insideUnitSphere * s; }
 
         // Fireworks on a hard landing: falling fast, then suddenly not.
         public static bool Landed()
@@ -144,17 +215,17 @@ namespace DescenderCool
 
         private static void ApplyWorld()
         {
-            if (CustomGravity && !Online)
+            if (Mods.Gravity.On && !Online)
             {
                 if (!gravityApplied) { gravityOriginal = Physics.gravity; gravityApplied = true; }
-                Physics.gravity = gravityOriginal * GravityScale;
+                Physics.gravity = gravityOriginal * Mods.Gravity.Value;
             }
             else if (gravityApplied) { Physics.gravity = gravityOriginal; gravityApplied = false; }
 
             // leave timeScale 0 alone so the game's pause still works
-            if (TimeWarp && !Online && !Menu.Open)
+            if (Mods.TimeWarp.On && !Online && !Menu.Open)
             {
-                if (Time.timeScale > 0f) { Time.timeScale = TimeScale; timeApplied = true; }
+                if (Time.timeScale > 0f) { Time.timeScale = Mods.TimeWarp.Value; timeApplied = true; }
             }
             else if (timeApplied)
             {

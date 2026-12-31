@@ -36,7 +36,7 @@ namespace DescenderCool
             try
             {
                 Effects.LateUpdate();
-                if (Menu.Open) { Cursor.visible = true; Cursor.lockState = CursorLockMode.None; }
+                if (Menu.WantsMouse) { Cursor.visible = true; Cursor.lockState = CursorLockMode.None; }
             }
             catch (Exception e) { Report(e); }
         }

@@ -1,7 +1,7 @@
 // Compile-time stubs: signatures only. Not shipped, never loaded by the game.
 using System;
 namespace UnityEngine {
- public enum KeyCode { Return=13, Escape=27, B=98, E=101, J=106, K=107, N=110, Q=113, UpArrow=273, DownArrow=274, RightArrow=275, LeftArrow=276, Insert=277, F7=288, F8=289, F9=290 }
+ public enum KeyCode { Tab=9, Return=13, Escape=27, B=98, E=101, G=103, H=104, J=106, K=107, N=110, Q=113, T=116, V=118, X=120, Z=122, UpArrow=273, DownArrow=274, RightArrow=275, LeftArrow=276, Insert=277, F7=288, F8=289, F9=290 }
  public enum TextureFormat { RGBA32=4 } public enum TextureWrapMode { Repeat=0, Clamp=1 }
  public enum HideFlags { None=0, HideAndDontSave=61 } public enum CursorLockMode { None=0, Locked=1, Confined=2 }
  public enum FogMode { Linear=1, Exponential=2, ExponentialSquared=3 }
@@ -11,7 +11,7 @@ namespace UnityEngine {
   public static bool operator !=(Object a, Object b) { return false; }
   public override bool Equals(object o) { return false; } public override int GetHashCode() { return 0; }
  }
- public struct Vector2 { public float x, y; }
+ public struct Vector2 { public float x, y; public Vector2(float x, float y) { this.x=x; this.y=y; } }
  public struct Vector3 {
   public float x, y, z;
   public Vector3(float x, float y, float z) { this.x=x; this.y=y; this.z=z; }
@@ -39,7 +39,8 @@ namespace UnityEngine {
   public bool Contains(Vector2 p) { return false; }
  }
  public struct Mathf {
-  public static float Sin(float f) { return 0; } public static float Exp(float f) { return 0; }
+  public static float Sin(float f) { return 0; } public static float Cos(float f) { return 0; } public static float Sqrt(float f) { return 0; } public static float Floor(float f) { return 0; } public static float Atan2(float y, float x) { return 0; }
+  public static float Max(float a, float b) { return 0; } public static int Max(int a, int b) { return 0; } public static int Min(int a, int b) { return 0; } public static float Exp(float f) { return 0; }
   public static float Pow(float f, float p) { return 0; } public static float Abs(float f) { return 0; }
   public static float Min(float a, float b) { return 0; } public static float Clamp(float v, float a, float b) { return 0; }
   public static int Clamp(int v, int a, int b) { return 0; } public static float Clamp01(float v) { return 0; }

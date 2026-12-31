@@ -1,11 +1,12 @@
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace DescenderCool
 {
     // Everything is drawn with IMGUI and generated textures, so no game assets or shaders are needed.
     public static class Draw
     {
-        public static Texture2D Solid, Glow, Star;
+        public static Texture2D Solid, Glow, Star, Disc, Ring, Hex, Capsule, CapsuleEdge;
         private static GUIStyle style;
 
         public static void Init()
@@ -14,6 +15,86 @@ namespace DescenderCool
             Solid = Make(1, 0);
             Glow = Make(32, 1);
             Star = Make(32, 2);
+            Disc = Shape(256, 256, 0);
+            Ring = Shape(256, 256, 1);
+            Hex = Shape(256, 256, 2);
+            Capsule = Shape(192, 48, 3);
+            CapsuleEdge = Shape(192, 48, 4);
+        }
+
+        // Anti-aliased shapes from their distance to the edge (negative means inside).
+        private static Texture2D Shape(int w, int h, int kind)
+        {
+            Texture2D t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            t.hideFlags = HideFlags.HideAndDontSave;
+            t.wrapMode = TextureWrapMode.Clamp;
+            for (int x = 0; x < w; x++)
+                for (int y = 0; y < h; y++)
+                {
+                    float px = x + 0.5f - w * 0.5f, py = y + 0.5f - h * 0.5f;
+                    float d;
+                    if (kind <= 1) d = Mathf.Sqrt(px * px + py * py) - (w * 0.5f - 2f);
+                    else if (kind == 2) d = Mathf.Max(Mathf.Abs(px) * 0.866f + Mathf.Abs(py) * 0.5f, Mathf.Abs(py)) - (w * 0.5f - 18f);
+                    else
+                    {
+                        float cx = Mathf.Max(Mathf.Abs(px) - (w - h) * 0.5f, 0f);
+                        d = Mathf.Sqrt(cx * cx + py * py) - (h * 0.5f - 1.5f);
+                    }
+                    float a;
+                    if (kind == 0 || kind == 3) a = Mathf.Clamp01(0.5f - d);
+                    else a = Mathf.Clamp01(2f - Mathf.Abs(d + 2f));
+                    t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            t.Apply();
+            return t;
+        }
+
+        // Arcs, bolts and beams are chains of small glows, so no rotation is needed.
+        public static void Arc(float cx, float cy, float radius, float fromDeg, float sweepDeg, float thick, Color c)
+        {
+            int n = Mathf.Max(1, Mathf.RoundToInt(Mathf.Abs(sweepDeg) * radius * 0.0175f / (thick * 0.45f)));
+            for (int i = 0; i <= n; i++)
+            {
+                float a = (fromDeg + sweepDeg * i / n) * 0.0174533f;
+                Sprite(Disc, cx + Mathf.Cos(a) * radius, cy + Mathf.Sin(a) * radius, thick, c);
+            }
+        }
+
+        public static void Bolt(Vector2 from, Vector2 to, float jag, Color c)
+        {
+            float px = from.x, py = from.y;
+            for (int i = 1; i <= 6; i++)
+            {
+                float t = i / 6f;
+                float nx = Mathf.Lerp(from.x, to.x, t) + (i < 6 ? Random.Range(-jag, jag) : 0f);
+                float ny = Mathf.Lerp(from.y, to.y, t) + (i < 6 ? Random.Range(-jag, jag) : 0f);
+                for (int k = 0; k < 9; k++)
+                    Sprite(Glow, Mathf.Lerp(px, nx, k / 9f), Mathf.Lerp(py, ny, k / 9f), 9f, c);
+                px = nx; py = ny;
+            }
+        }
+
+        public static void Beam(Vector2 from, Vector2 to, Color c)
+        {
+            for (int i = 0; i <= 90; i++)
+            {
+                float x = Mathf.Lerp(from.x, to.x, i / 90f), y = Mathf.Lerp(from.y, to.y, i / 90f);
+                Sprite(Glow, x, y, 22f, Fade(c, 0.6f));
+                Sprite(Disc, x, y, 4f, Color.white);
+            }
+            Sprite(Glow, to.x, to.y, 70f, c);
+        }
+
+        // A dark capsule with a glowing edge. lit goes from 0 (idle) to 1 (on).
+        public static void Pill(Rect r, string label, int size, Color accent, float lit)
+        {
+            Sprite(Glow, r.x + r.width * 0.5f, r.y + r.height * 0.5f, r.width * 1.2f, Fade(accent, 0.45f * lit));
+            GUI.color = Color.Lerp(new Color(0.02f, 0.05f, 0.11f, 0.93f), Fade(accent, 0.95f), lit * 0.55f);
+            GUI.DrawTexture(r, Capsule);
+            GUI.color = Color.Lerp(Fade(accent, 0.75f), Color.white, lit);
+            GUI.DrawTexture(r, CapsuleEdge);
+            GUI.color = Color.white;
+            Text(r, label, size, Color.white, TextAnchor.MiddleCenter);
         }
 
         private static Texture2D Make(int size, int kind)

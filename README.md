@@ -5,31 +5,32 @@ An animated MelonLoader mod menu for Descenders (Steam), for offline and Bike Pa
 **Status:** compiles, but has not been run in the game yet.
 
 ## Install
-1. Install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) **0.7.5** into Descenders.
+1. Install [MelonLoader](https://github.com/LavaGang/MelonLoader/releases) **0.5.7** (0.7.5 also supported) into Descenders.
 2. Either copy `dist/DescenderCool.dll` into `Descenders/Mods/`, or (more reliable) download this repo
    and run `build.bat`, which compiles against your own game files and installs the DLL.
 
-`dist/DescenderCool.dll` was built against the real MelonLoader 0.7.5 library, but against hand-written
+`dist/DescenderCool.dll` was built against the real MelonLoader 0.5.7 library, but against hand-written
 stubs (`stubs/`) for Unity, not the real game files.
 
 ## Controls
 | Key | Action |
 |---|---|
-| Insert / F7 | Open or close the menu |
-| Q / E, arrows, Enter | Switch tabs, move, adjust, toggle (mouse works too) |
-| B (hold) | Rocket Boost |
-| J | Super Jump |
-| K (hold) | Hover |
-| N (hold) | Air Brake |
+| Insert / F7 | Open or close the ring menu |
+| Hold V | Quick wheel: point with the mouse, let go to toggle |
+| Q / E, Up / Down, Tab, Left / Right, Enter | Tabs, pick a mod, adjust, toggle (mouse works too) |
+| B (hold) / J / H | Rocket boost / super jump / ice dash |
+| G (hold) | Grapple to what you are looking at |
+| K / N / T (hold) | Hover / air brake / rewind |
+| Z / X | Air spin |
 | F8 / F9 | Save spot / teleport back |
 
-Ride and ability keys only work once enabled in the menu (F8/F9 always work).
+Ability keys only work once that mod is switched on (F8/F9 always work).
 
 ## Features
-- **Menu:** elastic slide-in, comet border, floating embers, click bursts, wavy title, 5 themes
-- **Trails:** rainbow, fire, sparkles, landing explosion, fireworks, snow
-- **World:** gravity, game speed, FOV, fog
-- **HUD:** speedometer, speed lines, disco mode (flashing colours)
+- **Ring menu:** ice-neon hub with clock, FPS and speed, glowing mod buttons, lightning and shockwaves, 5 themes
+- **Trails:** rainbow, fire, sparkles, ice shards, twin orbs, lightning, shockwave, fireworks, snow
+- **World:** low gravity, time warp, FOV, fog, midnight, starfield, disco (flashing)
+- **HUD:** speedometer, top speed and air time, speed lines
 
 Physics mods lock while other players are in your room.
 

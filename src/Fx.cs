@@ -5,7 +5,7 @@ namespace DescenderCool
 {
     public class Particle
     {
-        public bool world, star;
+        public bool world, star, ring;
         public Vector3 pos, vel;
         public float life, max, size, gravity;
         public Color color;
@@ -24,6 +24,14 @@ namespace DescenderCool
             p.world = world; p.pos = pos; p.vel = vel; p.color = color;
             p.life = life; p.max = life; p.size = size; p.gravity = gravity; p.star = star;
             list.Add(p);
+        }
+
+        // An expanding shockwave ring. size is the final diameter.
+        public static void Ring(bool world, Vector3 at, Color color, float life, float size)
+        {
+            int before = list.Count;
+            Add(world, at, Vector3.zero, color, life, size, 0f, false);
+            if (list.Count > before) list[list.Count - 1].ring = true;
         }
 
         public static void Burst(bool world, Vector3 at, float speed, int count, float size, float hue)
@@ -60,8 +68,10 @@ namespace DescenderCool
                 Vector3 s = cam.WorldToScreenPoint(p.pos);
                 if (s.z < 0.5f) continue;
                 float t = p.life / p.max;
-                float px = Mathf.Clamp(p.size * Screen.height * 0.6f / s.z, 2f, 80f) * (0.4f + 0.6f * t);
-                Draw.Sprite(p.star ? Draw.Star : Draw.Glow, s.x, Screen.height - s.y, px, Draw.Fade(p.color, t));
+                float px = p.ring
+                    ? Mathf.Min(p.size * Screen.height / s.z * (1f - t * t), Screen.height * 1.2f)
+                    : Mathf.Clamp(p.size * Screen.height * 0.6f / s.z, 2f, 80f) * (0.4f + 0.6f * t);
+                Draw.Sprite(p.ring ? Draw.Ring : p.star ? Draw.Star : Draw.Glow, s.x, Screen.height - s.y, px, Draw.Fade(p.color, t));
             }
         }
 
@@ -71,7 +81,8 @@ namespace DescenderCool
             {
                 if (p.world) continue;
                 float t = p.life / p.max;
-                Draw.Sprite(p.star ? Draw.Star : Draw.Glow, p.pos.x, p.pos.y, p.size * (0.4f + 0.6f * t), Draw.Fade(p.color, t * alpha));
+                float px = p.ring ? p.size * (1f - t * t) : p.size * (0.4f + 0.6f * t);
+                Draw.Sprite(p.ring ? Draw.Ring : p.star ? Draw.Star : Draw.Glow, p.pos.x, p.pos.y, px, Draw.Fade(p.color, t * alpha));
             }
         }
     }
