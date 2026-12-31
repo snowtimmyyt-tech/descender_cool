@@ -71,7 +71,7 @@ namespace DescenderCool
         // ---------- particle auras ----------
         private static void Aura(string name, float every, Step spawn)
         {
-            Mod m = Add(1, name, "", false);
+            Mod m = Add(AURAS, name, "", false);
             float next = 0f;
             m.Tick = delegate
             {

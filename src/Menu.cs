@@ -119,7 +119,7 @@ namespace DescenderCool
                 wheelAnim = Mathf.MoveTowards(wheelAnim, wheelHeld ? 1f : 0f, repaintDt * 6f);
             }
 
-            float scale = Mathf.Min(Screen.height / 720f, Screen.width / 1060f);
+            float scale = Mathf.Min(Screen.height / 720f, Screen.width / 1180f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float sw = Screen.width / scale, sh = Screen.height / scale;
 
@@ -141,10 +141,10 @@ namespace DescenderCool
                 float pop = Mathf.Max(0.05f, Open ? Intro(0f, 2.6f) : anim);
                 Zoom(scale, CX, CY, pop);
                 if (paint) DrawHub(CX + ox, CY, now);
-                DrawTabs(CX + ox, CY);
                 DrawFooter(CX + ox, CY);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
                 DrawPanel(CX + ox + R + 55f + (Open ? 0f : (1f - anim) * 900f), now);   // slides away on close
+                DrawTabs(CX + ox + R + 55f + 388f + (Open ? 0f : (1f - anim) * 900f));
                 if (paint)
                 {
                     if (boltUntil > now)
@@ -270,17 +270,18 @@ namespace DescenderCool
             return true;
         }
 
-        private static void DrawTabs(float cx, float cy)
+        // A rail of tabs down the right-hand side of the panel.
+        private static void DrawTabs(float x)
         {
-            // four pills following the top curve of the hub
-            float[] dx = { -168f, -84f, 4f, 92f };
-            float[] dy = { -116f, -158f, -158f, -116f };
             for (int i = 0; i < Mods.Tabs.Length; i++)
             {
-                Rect r = new Rect(cx + dx[i], cy + dy[i], 76f, 30f);
+                Rect r = new Rect(x + (1f - Intro(0.1f + i * 0.035f, 3.2f)) * 500f, 134f + i * 45f, 130f, 37f);
                 if (Click(r)) { SetTab(i); MenuFx.Swept(r.x + r.width * 0.5f, r.y + r.height * 0.5f); }
-                if (Event.current.type == EventType.Repaint)
-                    global::DescenderCool.Draw.Pill(r, Mods.Tabs[i], 12, Accent, i == tab ? 1f : 0f);
+                if (Event.current.type != EventType.Repaint) continue;
+                int on = 0;
+                foreach (Mod m in Mods.All) if (m.Tab == i && m.On) on++;
+                if (i == tab) r.x -= 6f;
+                global::DescenderCool.Draw.Pill(r, on > 0 ? Mods.Tabs[i] + "  " + on : Mods.Tabs[i], 12, Accent, i == tab ? 1f : 0f);
             }
         }
 

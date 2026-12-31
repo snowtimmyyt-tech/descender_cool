@@ -18,7 +18,7 @@ namespace DescenderCool
         // ---------- 15 trails ----------
         private static void Trail(string name, Color a, Color b, float size, float life, float gravity, float spread, bool star)
         {
-            Mod m = Add(1, name, "", false);
+            Mod m = Add(TRAILS, name, "", false);
             float next = 0f;
             m.Tick = delegate
             {
@@ -51,7 +51,7 @@ namespace DescenderCool
         // ---------- 8 kinds of weather ----------
         private static void Weather(string name, Color a, Color b, float fall, float drift, float size, bool star)
         {
-            Mod m = Add(1, name, "weather", false);
+            Mod m = Add(WEATHER, name, "weather", false);
             float next = 0f;
             m.Tick = delegate
             {

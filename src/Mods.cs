@@ -31,7 +31,7 @@ namespace DescenderCool
 
     public static class Mods
     {
-        public static readonly string[] Tabs = { "RIDE", "FX", "WORLD", "MORE" };
+        public static readonly string[] Tabs = { "RIDE", "TRICKS", "TRAILS", "AURAS", "WEATHER", "WORLD", "CAMERA", "SCREEN", "RIDER", "HUD" };
 
         public static readonly Mod
             Boost = new Mod(0, "ROCKET BOOST", "hold B", true).Slider("Boost power", 30f, 5f, 80f),

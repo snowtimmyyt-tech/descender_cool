@@ -47,6 +47,9 @@ Physics mods lock while other players are in your room.
 
 - **Fifty more (129 total):** 15 trails, 8 weather types, 10 screen filters, 10 physics tricks (nitro on Left Ctrl, air steer A/D, air dive S), 7 readouts
 
+- **One hundred more (229 total):** 20 trails, 15 auras, 12 weather types, 10 skies, 10 cameras, 15 screen effects, 10 tricks, 8 readouts
+- **Tabs:** Ride, Tricks, Trails, Auras, Weather, World, Camera, Screen, Rider, HUD
+
 ## Credits
 Original code. [DescendersSandboxModKit](https://github.com/NateHyden/DescendersSandboxModKit) by NateHyden
 was consulted for basic facts (Unity and MelonLoader versions, rider object name). None of its code is
