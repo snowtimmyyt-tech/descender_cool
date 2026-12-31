@@ -1,15 +1,20 @@
-using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace DescenderCool
 {
+    // Our own delegate types. The game's runtime does not have System.Action or System.Func
+    // in mscorlib, and a mod that expects them there fails to load.
+    public delegate void Step();
+    public delegate Vector3 VectorChange(Vector3 v);
+
     // One entry per switch in the menu.
     public class Mod
     {
         public string Name, Key, SliderName;
         public int Tab;
         public bool On, Physics, Active;
-        public Action Start, Stop, Tick, Physic, Late, Hud;
+        public Step Start, Stop, Tick, Physic, Late, Hud;
         public float Value, Min, Max;
 
         public Mod(int tab, string name, string key, bool physics)

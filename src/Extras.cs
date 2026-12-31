@@ -22,7 +22,7 @@ namespace DescenderCool
         private static bool Pressed(KeyCode k) { return !Menu.Open && Input.GetKeyDown(k); }
         private static bool Held(KeyCode k) { return !Menu.Open && Input.GetKey(k); }
 
-        private static void EachBody(Func<Vector3, Vector3> change)
+        private static void EachBody(VectorChange change)
         {
             if (Ride.Bodies == null) return;
             foreach (Rigidbody r in Ride.Bodies)
@@ -53,11 +53,11 @@ namespace DescenderCool
                     if (phase == 0 && want != m.Active)
                     {
                         m.Active = want;
-                        Action edge = want ? m.Start : m.Stop;
+                        Step edge = want ? m.Start : m.Stop;
                         if (edge != null) edge();
                     }
                     if (!m.Active) continue;
-                    Action a = phase == 0 ? m.Tick : phase == 1 ? m.Physic : phase == 2 ? m.Late : m.Hud;
+                    Step a = phase == 0 ? m.Tick : phase == 1 ? m.Physic : phase == 2 ? m.Late : m.Hud;
                     if (a != null) a();
                 }
                 catch (Exception e)
