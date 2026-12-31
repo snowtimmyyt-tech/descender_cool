@@ -2,7 +2,7 @@ using System;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(DescenderCool.CoolMod), "Descender Cool", "1.0.0", "snowtimmyyt-tech")]
+[assembly: MelonInfo(typeof(DescenderCool.CoolMod), "Descender Cool", "1.1.0", "snowtimmyyt-tech")]
 [assembly: MelonGame(null, null)]
 
 namespace DescenderCool
@@ -14,7 +14,7 @@ namespace DescenderCool
         public override void OnInitializeMelon()
         {
             Extras.Register();
-            MenuFx.Level = Mathf.Clamp(PlayerPrefs.GetInt("dcool.fx", 2), 0, 2);
+            MelonLogger.Msg("Descender Cool 1.1.0 loaded - press Insert or F7");
         }
 
         public override void OnUpdate()

@@ -30,7 +30,7 @@ stubs (`stubs/`) for Unity, not the real game files.
 Ability keys only work once that mod is switched on (F8/F9 always work).
 
 ## Features
-- **Menu effects:** colliding-orb intro, storm clouds and lightning, ripple rings, crystal shards, orbit streaks, pointer beam (FX button: max, low, off)
+- **Menu effects:** colliding-orb intro, storm clouds and lightning, ripple rings, crystal shards, orbit streaks, pointer beam, aurora, shooting stars, black hole, warp streaks, pulses, mouse sparkles (FX button: max, low, off)
 - **Ring menu:** ice-neon hub with clock, FPS and speed, glowing mod buttons, lightning and shockwaves, 5 themes
 - **Trails:** rainbow, fire, sparkles, ice shards, twin orbs, lightning, shockwave, fireworks, snow
 - **World:** low gravity, time warp, FOV, fog, midnight, starfield, disco (flashing)

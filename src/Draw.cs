@@ -119,6 +119,12 @@ namespace DescenderCool
             GUI.color = Color.Lerp(Fade(accent, 0.75f), Color.white, lit);
             GUI.DrawTexture(r, CapsuleEdge);
             GUI.color = Color.white;
+            // a shine sweeping across switched-on buttons
+            if (lit > 0.5f && MenuFx.Level > 0)
+            {
+                float p = Mathf.Repeat(Time.unscaledTime * 0.9f + r.y * 0.013f, 1.8f);
+                if (p < 1f) Sprite(Glow, r.x + r.height * 0.5f + p * (r.width - r.height), r.y + r.height * 0.5f, r.height * 1.3f, new Color(1f, 1f, 1f, 0.55f));
+            }
             Text(r, label, size, Color.white, TextAnchor.MiddleCenter);
         }
 

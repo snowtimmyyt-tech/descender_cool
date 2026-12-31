@@ -7,7 +7,14 @@ namespace DescenderCool
     // The show around the menu. Level: 2 = max, 1 = low, 0 = off.
     public static class MenuFx
     {
-        public static int Level = 2;
+        private static int level = -1;
+
+        // Read on first use: Unity is not ready for this while mods are still loading.
+        public static int Level
+        {
+            get { if (level < 0) level = Mathf.Clamp(PlayerPrefs.GetInt("dcool.fx", 2), 0, 2); return level; }
+            set { level = value; }
+        }
         private static float openedAt = -10f;
         private static bool merged = true;
 
@@ -69,6 +76,86 @@ namespace DescenderCool
             }
         }
 
+        private static float trail;
+        private static Vector2 lastMouse;
+
+        // Northern lights, shooting stars, warp streaks, a black hole and energy pulses.
+        private static void Sky(float sw, float sh, float cx, float cy, float alpha, float t)
+        {
+            for (int band = 0; band < 3; band++)
+            {
+                Color c = band == 0 ? new Color(0.2f, 1f, 0.7f) : band == 1 ? Blue : Violet;
+                for (int i = 0; i < 26; i++)
+                {
+                    float x = i * sw / 25f;
+                    float y = 30f + band * 34f + Mathf.Sin(t * 0.9f + i * 0.42f + band * 2f) * 34f;
+                    GUI.color = Draw.Fade(c, (0.13f + 0.07f * Mathf.Sin(t * 2f + i)) * alpha);
+                    GUI.DrawTexture(new Rect(x - 40f, y - 70f, 80f, 140f), Draw.Glow);
+                    GUI.color = Color.white;
+                }
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                float p = Mathf.Repeat(t * 0.55f + i * 0.37f, 1.6f);
+                if (p > 1f) continue;
+                float x = Mathf.Repeat(i * 431f + Mathf.Floor(t * 0.55f + i * 0.37f) * 197f, sw) + p * 340f;
+                float y = 40f + i * 90f + p * 190f;
+                for (int k = 0; k < 16; k++)
+                    Draw.Sprite(Draw.Glow, x - k * 8f, y - k * 4.5f, 14f - k * 0.7f, new Color(0.85f, 0.95f, 1f, (1f - k / 16f) * alpha));
+            }
+            // warp streaks flying out from the hub
+            for (int i = 0; i < 34; i++)
+            {
+                float a = i * 2.39996f;
+                float p = Mathf.Repeat(t * (0.35f + i % 5 * 0.08f) + i * 0.137f, 1f);
+                float from = 270f + p * p * 560f;
+                for (int k = 0; k < 5; k++)
+                {
+                    float d = from + k * (4f + p * 9f);
+                    Draw.Sprite(Draw.Disc, cx + Mathf.Cos(a) * d, cy + Mathf.Sin(a) * d, 2f + p * 2f, new Color(0.7f, 0.85f, 1f, p * (k + 1) / 6f * alpha));
+                }
+            }
+            // black hole in the bottom right corner
+            float hx = sw - 130f, hy = sh - 120f;
+            Draw.Sprite(Draw.Glow, hx, hy, 260f, Draw.Fade(Violet, 0.55f * alpha));
+            for (int arm = 0; arm < 4; arm++)
+                for (int k = 0; k < 22; k++)
+                {
+                    float r = 26f + k * 3.6f;
+                    float a = arm * 1.5708f + t * 2.4f + k * 0.2f;
+                    Draw.Sprite(Draw.Glow, hx + Mathf.Cos(a) * r, hy + Mathf.Sin(a) * r * 0.55f, 13f - k * 0.3f,
+                                Draw.Fade(arm % 2 == 0 ? Blue : Violet, (1f - k / 22f) * alpha));
+                }
+            Draw.Sprite(Draw.Disc, hx, hy, 40f, new Color(0f, 0f, 0f, alpha));
+            Draw.Sprite(Draw.Ring, hx, hy, 46f, Draw.Fade(Color.white, alpha));
+            // a pulse rolling out of the hub every few seconds
+            float beat = Mathf.Repeat(t, 2.6f) / 1.1f;
+            if (beat < 1f)
+            {
+                Draw.Sprite(Draw.Ring, cx, cy, 470f + beat * 620f, Draw.Fade(Menu.Accent, (1f - beat) * 0.8f * alpha));
+                Draw.Sprite(Draw.Ring, cx, cy, 470f + beat * 480f, Draw.Fade(Violet, (1f - beat) * 0.5f * alpha));
+            }
+            // breathing glow down both edges
+            float breathe = 0.16f + 0.08f * Mathf.Sin(t * 1.8f);
+            Draw.Sprite(Draw.Glow, 0f, sh * 0.5f, sh * 0.9f, Draw.Fade(Blue, breathe * alpha));
+            Draw.Sprite(Draw.Glow, sw, sh * 0.5f, sh * 0.9f, Draw.Fade(Red, breathe * alpha));
+        }
+
+        private static void Sparks(float dt)
+        {
+            Vector2 m = Event.current.mousePosition;
+            float dx = m.x - lastMouse.x, dy = m.y - lastMouse.y;
+            lastMouse = m;
+            trail += dt;
+            if (dx * dx + dy * dy < 4f || trail < 0.02f) return;
+            trail = 0f;
+            Fx.Add(false, new Vector3(m.x, m.y, 0f), new Vector3(Random.Range(-60f, 60f), Random.Range(-60f, 60f), 0f),
+                   Color.HSVToRGB(Random.Range(0.5f, 0.85f), 0.65f, 1f), 0.6f, Random.Range(10f, 22f), 90f, true);
+        }
+
+        // A spray of crystals when the tab changes.
+        public static void Swept(float x, float y) { if (Level > 0) Shatter(x, y, 24, 420f); }
+
         // Behind the menu: storm clouds, ripples, drifting crystals.
         public static void Back(float sw, float sh, float cx, float cy, float alpha)
         {
@@ -92,6 +179,7 @@ namespace DescenderCool
                 GUI.color = Color.white;
             }
             if (Level < 2) return;
+            Sky(sw, sh, cx, cy, alpha, t);
             // short lightning forks in the sky
             float slot = Mathf.Floor(t * 1.6f);
             if (t * 1.6f - slot < 0.2f)
@@ -183,6 +271,8 @@ namespace DescenderCool
                 GUI.DrawTexture(new Rect(s.x - s.size * 0.5f, s.y - s.size * 0.5f, s.size, s.size), Draw.Shards[frame]);
                 GUI.color = Color.white;
             }
+
+            if (Level == 2 && open && alpha >= 1f) Sparks(dt);
 
             // laser pointer to the mouse
             if (Level > 0 && open && alpha >= 1f)

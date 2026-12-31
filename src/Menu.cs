@@ -127,7 +127,8 @@ namespace DescenderCool
                 if (paint)
                 {
                     global::DescenderCool.Draw.Box(new Rect(0, 0, sw, sh), new Color(0f, 0.01f, 0.05f, 0.4f * anim));
-                    MenuFx.Back(sw, sh, CX + ox, CY, anim);
+                    try { MenuFx.Back(sw, sh, CX + ox, CY, anim); }
+                    catch (Exception x) { EffectsFailed(x); }
                     Flakes(sw, sh);
                     DrawHub(CX + ox, CY, now);
                 }
@@ -142,12 +143,19 @@ namespace DescenderCool
             }
             if (paint)
             {
-                MenuFx.Front(sw, sh, CX, CY, R, Open ? anim : 0f, repaintDt, Open);
+                try { MenuFx.Front(sw, sh, CX, CY, R, Open ? anim : 0f, repaintDt, Open); }
+                catch (Exception x) { EffectsFailed(x); }
                 if (Open || anim > 0f) Fx.DrawScreen(1f);
             }
             if (e.type == EventType.MouseUp) dragging = false;
             if (paint) { activate = false; nudge = 0f; }
             GUI.matrix = Matrix4x4.identity;
+        }
+
+        private static void EffectsFailed(Exception e)
+        {
+            MenuFx.Level = 0;
+            MelonLoader.MelonLogger.Msg("Menu effects switched off: " + e);
         }
 
         private static void Flakes(float sw, float sh)
@@ -232,7 +240,7 @@ namespace DescenderCool
             for (int i = 0; i < Mods.Tabs.Length; i++)
             {
                 Rect r = new Rect(cx + dx[i], cy + dy[i], 76f, 30f);
-                if (Click(r)) SetTab(i);
+                if (Click(r)) { SetTab(i); MenuFx.Swept(r.x + r.width * 0.5f, r.y + r.height * 0.5f); }
                 if (Event.current.type == EventType.Repaint)
                     global::DescenderCool.Draw.Pill(r, Mods.Tabs[i], 12, Accent, i == tab ? 1f : 0f);
             }
