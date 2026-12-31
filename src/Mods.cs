@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace DescenderCool
 {
     // One entry per switch in the menu.
@@ -5,7 +8,8 @@ namespace DescenderCool
     {
         public string Name, Key, SliderName;
         public int Tab;
-        public bool On, Physics;
+        public bool On, Physics, Active;
+        public Action Start, Stop, Tick, Physic, Late, Hud;
         public float Value, Min, Max;
 
         public Mod(int tab, string name, string key, bool physics)
@@ -22,7 +26,7 @@ namespace DescenderCool
 
     public static class Mods
     {
-        public static readonly string[] Tabs = { "RIDE", "TRAILS", "WORLD", "HUD" };
+        public static readonly string[] Tabs = { "RIDE", "FX", "WORLD", "MORE" };
 
         public static readonly Mod
             Boost = new Mod(0, "ROCKET BOOST", "hold B", true).Slider("Boost power", 30f, 5f, 80f),
@@ -57,7 +61,7 @@ namespace DescenderCool
             Stats = new Mod(3, "RUN STATS", "", false),
             Lines = new Mod(3, "SPEED LINES", "", false);
 
-        public static readonly Mod[] All =
+        public static readonly List<Mod> All = new List<Mod>
         {
             Boost, Jump, Dash, Grapple, Hover, Brake, Spin, Rewind, Limiter,
             Rainbow, Fire, Sparkle, Shards, Orbs, Lightning, Landing, Fireworks, Snow,

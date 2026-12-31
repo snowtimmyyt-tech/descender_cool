@@ -9,6 +9,8 @@ namespace DescenderCool
     {
         public static bool Open;
         private static float anim, wheelAnim, toastUntil, repaintDt, lastRepaint, ambient, boltUntil, fps = 60f;
+        private const int PerPage = 10;
+        private static int page;
         private static int tab, theme = -1, cursor, picked = -1;
         private static Mod focus = Mods.Boost;
         private static bool activate, dragging, wheelHeld, cursorWas;
@@ -16,7 +18,7 @@ namespace DescenderCool
         private static Vector2 boltTo;
         private static string toast = "";
         private static CursorLockMode lockWas;
-        private static readonly float[] lit = new float[64];
+        private static readonly float[] lit = new float[128];
 
         private static readonly string[] Themes = { "FROST", "EMBER", "TOXIC", "PLASMA", "AURORA" };
         private static readonly float[] Hues = { 0.55f, 0.06f, 0.33f, 0.83f, 0f };
@@ -70,7 +72,7 @@ namespace DescenderCool
             int count = InTab(tab);
             int move = (Input.GetKeyDown(KeyCode.DownArrow) ? 2 : 0) - (Input.GetKeyDown(KeyCode.UpArrow) ? 2 : 0);
             if (Input.GetKeyDown(KeyCode.Tab)) move = 1;
-            if (move != 0) { cursor = (cursor + move + count) % count; focus = Nth(tab, cursor); }
+            if (move != 0) { cursor = (cursor + move + count) % count; focus = Nth(tab, cursor); page = cursor / PerPage; }
             if (Input.GetKeyDown(KeyCode.Return)) activate = true;
             if (Input.GetKeyDown(KeyCode.RightArrow)) nudge = 0.05f;
             if (Input.GetKeyDown(KeyCode.LeftArrow)) nudge = -0.05f;
@@ -87,7 +89,7 @@ namespace DescenderCool
         private static void SetTab(int i)
         {
             tab = (i + Mods.Tabs.Length) % Mods.Tabs.Length;
-            cursor = 0; focus = Nth(tab, 0); dragging = false;
+            cursor = 0; page = 0; focus = Nth(tab, 0); dragging = false;
         }
 
         private static void Flip(Mod m)
@@ -257,14 +259,16 @@ namespace DescenderCool
             if (paint)
             {
                 global::DescenderCool.Draw.Text(new Rect(x + 4f, y - 40f, 200f, 24f), Mods.Tabs[tab] + " MODS", 18, Color.white, TextAnchor.MiddleLeft);
-                global::DescenderCool.Draw.Text(new Rect(x + w, y - 40f, w + gap - 4f, 24f), (tab + 1) + " / " + Mods.Tabs.Length, 13, Accent, TextAnchor.MiddleRight);
+                global::DescenderCool.Draw.Text(new Rect(x + w, y - 40f, w + gap - 4f, 24f), InTab(tab) + " mods", 13, Accent, TextAnchor.MiddleRight);
                 global::DescenderCool.Draw.Box(new Rect(x, y - 12f, w * 2f + gap, 2f), Accent);
             }
             int i = 0, index = 0;
             foreach (Mod m in Mods.All)
             {
                 if (m.Tab != tab) { index++; continue; }
-                Rect r = new Rect(x + (i % 2) * (w + gap), y + (i / 2) * (h + gap), w, h);
+                if (i / PerPage != page) { i++; index++; continue; }
+                int slot = i % PerPage;
+                Rect r = new Rect(x + (slot % 2) * (w + gap), y + (slot / 2) * (h + gap), w, h);
                 bool hover = r.Contains(Event.current.mousePosition);
                 bool clicked = Click(r);
                 if (paint && activate && cursor == i) clicked = true;
@@ -283,7 +287,15 @@ namespace DescenderCool
                 }
                 i++; index++;
             }
-            Settings(x, y + ((i + 1) / 2) * (h + gap) + 14f, w * 2f + gap);
+            int pages = (i + PerPage - 1) / PerPage;
+            float below = y + (PerPage / 2) * (h + gap);
+            Rect next = new Rect(x + w * 0.5f, below, w + gap, 30f);
+            if (pages > 1)
+            {
+                if (Click(next)) { page = (page + 1) % pages; cursor = page * PerPage; focus = Nth(tab, cursor); }
+                if (paint) global::DescenderCool.Draw.Pill(next, "PAGE " + (page + 1) + " / " + pages + "  >", 12, Accent, 0.25f);
+            }
+            Settings(x, below + 40f, w * 2f + gap);
         }
 
         private static void Settings(float x, float y, float w)

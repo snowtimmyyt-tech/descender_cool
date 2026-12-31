@@ -13,7 +13,7 @@ if not exist "%ML%" (echo MelonLoader is not installed in that game folder & pau
 if not exist "%GAME%\Mods" mkdir "%GAME%\Mods"
 "%CSC%" /nologo /target:library /optimize+ /out:"%GAME%\Mods\DescenderCool.dll" ^
  /r:"%ML%" ^
- /r:"%M%\UnityEngine.CoreModule.dll" /r:"%M%\UnityEngine.PhysicsModule.dll" ^
+ /r:"%M%\UnityEngine.CoreModule.dll" /r:"%M%\UnityEngine.PhysicsModule.dll" /r:"%M%\UnityEngine.AudioModule.dll" ^
  /r:"%M%\UnityEngine.IMGUIModule.dll" /r:"%M%\UnityEngine.TextRenderingModule.dll" ^
  "%~dp0src\*.cs"
 if errorlevel 1 (echo BUILD FAILED - copy the errors above & pause & exit /b 1)

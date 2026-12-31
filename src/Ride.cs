@@ -26,6 +26,8 @@ namespace DescenderCool
         private static bool photonSearched;
 
         public static Rigidbody Body { get { return body; } }
+        public static Rigidbody[] Bodies { get { return body == null ? null : bodies; } }
+        public static GameObject Player { get { return player; } }
 
         private static void FindPlayer()
         {
@@ -129,7 +131,7 @@ namespace DescenderCool
                 if (r != null) r.velocity += push;
         }
 
-        private static void Stop()
+        public static void Stop()
         {
             foreach (Rigidbody r in bodies)
             {
@@ -139,7 +141,7 @@ namespace DescenderCool
             }
         }
 
-        private static void MoveTo(Vector3 target)
+        public static void MoveTo(Vector3 target)
         {
             player.transform.position += target - body.position;
         }

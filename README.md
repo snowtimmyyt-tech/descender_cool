@@ -23,6 +23,9 @@ stubs (`stubs/`) for Unity, not the real game files.
 | K / N / T (hold) | Hover / air brake / rewind |
 | Z / X | Air spin |
 | F8 / F9 | Save spot / teleport back |
+| U (hold) / L | Jetpack / launch |
+| P / O / I | Spawn ramp / box wall / run timer |
+| 1-4 (Shift saves) | Spot book |
 
 Ability keys only work once that mod is switched on (F8/F9 always work).
 
@@ -33,6 +36,11 @@ Ability keys only work once that mod is switched on (F8/F9 always work).
 - **HUD:** speedometer, top speed and air time, speed lines
 
 Physics mods lock while other players are in your room.
+
+## Extra mods (62 switches in total)
+- **Ride:** jetpack (U), launch (L), feather fall, sticky tyres, no wobble, bouncy bike, auto pedal, turbo wind, heavy bike, spot book (1-4, Shift saves)
+- **World:** drunk cam, camera shake, dutch angle, upside down, speed zoom, lights out, mute, exploding props, earthquake, ramp spawner (P), box wall (O), random gravity, chaos mode
+- **More:** ghost rider, rainbow rider, rider size, headlight, disco torch, run timer (I), crosshair, compass, altitude, G-meter, stunt score
 
 ## Credits
 Original code. [DescendersSandboxModKit](https://github.com/NateHyden/DescendersSandboxModKit) by NateHyden

@@ -11,6 +11,11 @@ namespace DescenderCool
     {
         private bool failed;
 
+        public override void OnInitializeMelon()
+        {
+            Extras.Register();
+        }
+
         public override void OnUpdate()
         {
             try
@@ -20,6 +25,7 @@ namespace DescenderCool
                 Menu.Keys();
                 Ride.Update();
                 Effects.Update();
+                Extras.Update();
                 Fx.Update(Time.unscaledDeltaTime);
             }
             catch (Exception e) { Report(e); }
@@ -27,7 +33,7 @@ namespace DescenderCool
 
         public override void OnFixedUpdate()
         {
-            try { Ride.FixedUpdate(); }
+            try { Ride.FixedUpdate(); Extras.FixedUpdate(); }
             catch (Exception e) { Report(e); }
         }
 
@@ -36,6 +42,7 @@ namespace DescenderCool
             try
             {
                 Effects.LateUpdate();
+                Extras.LateUpdate();
                 if (Menu.WantsMouse) { Cursor.visible = true; Cursor.lockState = CursorLockMode.None; }
             }
             catch (Exception e) { Report(e); }
@@ -50,6 +57,7 @@ namespace DescenderCool
                 {
                     Effects.Overlay();
                     Fx.DrawWorld();
+                    Extras.Gui();
                 }
                 Menu.Draw_();
             }

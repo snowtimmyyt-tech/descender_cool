@@ -1,12 +1,14 @@
 // Compile-time stubs: signatures only. Not shipped, never loaded by the game.
 using System;
 namespace UnityEngine {
- public enum KeyCode { Tab=9, Return=13, Escape=27, B=98, E=101, G=103, H=104, J=106, K=107, N=110, Q=113, T=116, V=118, X=120, Z=122, UpArrow=273, DownArrow=274, RightArrow=275, LeftArrow=276, Insert=277, F7=288, F8=289, F9=290 }
+ public enum KeyCode { Tab=9, Return=13, Escape=27, Alpha1=49, LeftShift=304, I=105, L=108, O=111, P=112, U=117, Y=121, B=98, E=101, G=103, H=104, J=106, K=107, N=110, Q=113, T=116, V=118, X=120, Z=122, UpArrow=273, DownArrow=274, RightArrow=275, LeftArrow=276, Insert=277, F7=288, F8=289, F9=290 }
+ public enum LightType { Spot=0, Directional=1, Point=2 } public enum PrimitiveType { Sphere=0, Capsule=1, Cylinder=2, Cube=3 }
  public enum TextureFormat { RGBA32=4 } public enum TextureWrapMode { Repeat=0, Clamp=1 }
  public enum HideFlags { None=0, HideAndDontSave=61 } public enum CursorLockMode { None=0, Locked=1, Confined=2 }
  public enum FogMode { Linear=1, Exponential=2, ExponentialSquared=3 }
  public class Object {
-  public HideFlags hideFlags { get; set; }
+  public HideFlags hideFlags { get; set; } public string name { get; set; }
+  public static void Destroy(Object o) { } public static T[] FindObjectsOfType<T>() where T : Object { return null; }
   public static bool operator ==(Object a, Object b) { return false; }
   public static bool operator !=(Object a, Object b) { return false; }
   public override bool Equals(object o) { return false; } public override int GetHashCode() { return 0; }
@@ -48,7 +50,7 @@ namespace UnityEngine {
   public static float MoveTowards(float c, float t, float d) { return 0; } public static int RoundToInt(float f) { return 0; }
  }
  public sealed class Random {
-  public static float Range(float a, float b) { return 0; } public static float value { get { return 0; } }
+  public static float Range(float a, float b) { return 0; } public static int Range(int a, int b) { return 0; } public static float value { get { return 0; } }
   public static Vector3 onUnitSphere { get { return new Vector3(); } } public static Vector3 insideUnitSphere { get { return new Vector3(); } }
  }
  public class Time {
@@ -63,13 +65,23 @@ namespace UnityEngine {
  public class Texture : Object { public TextureWrapMode wrapMode { get; set; } }
  public sealed class Texture2D : Texture { public Texture2D(int w, int h, TextureFormat f, bool mip) { } public void SetPixel(int x, int y, Color c) { } public void Apply() { } }
  public class Component : Object { public Transform transform { get { return null; } } }
- public class Transform : Component { public Vector3 position { get; set; } public Vector3 forward { get; set; } }
+ public struct Quaternion {
+  public static Quaternion Euler(float x, float y, float z) { return new Quaternion(); }
+  public static Quaternion LookRotation(Vector3 f) { return new Quaternion(); }
+  public static Quaternion operator *(Quaternion a, Quaternion b) { return a; }
+ }
+ public class Transform : Component { public Vector3 position { get; set; } public Vector3 forward { get; set; } public Vector3 localScale { get; set; } public Vector3 eulerAngles { get; set; } public Quaternion rotation { get; set; } }
+ public sealed class Material : Object { public Color color { get; set; } public bool HasProperty(string n) { return false; } }
+ public class Renderer : Component { public bool enabled { get; set; } public Material material { get; set; } }
+ public sealed class Light : Behaviour { public LightType type { get; set; } public float range { get; set; } public float spotAngle { get; set; } public float intensity { get; set; } public Color color { get; set; } }
  public sealed class GameObject : Object {
   public Transform transform { get { return null; } }
-  public static GameObject Find(string n) { return null; }
+  public GameObject() { } public GameObject(string n) { }
+  public static GameObject Find(string n) { return null; } public static GameObject CreatePrimitive(PrimitiveType t) { return null; }
+  public T AddComponent<T>() where T : Component { return null; }
   public T[] GetComponentsInChildren<T>() { return null; }
  }
- public class Behaviour : Component { }
+ public class Behaviour : Component { public bool enabled { get; set; } }
  public sealed class Camera : Behaviour { public static Camera main { get { return null; } } public float fieldOfView { get; set; } public Vector3 WorldToScreenPoint(Vector3 p) { return p; } }
  public sealed class RenderSettings : Object {
   public static bool fog { get; set; } public static float fogDensity { get; set; }
