@@ -1,0 +1,77 @@
+// Compile-time stubs: signatures only. Not shipped, never loaded by the game.
+using System;
+namespace UnityEngine {
+ public enum KeyCode { Return=13, Escape=27, B=98, E=101, J=106, K=107, N=110, Q=113, UpArrow=273, DownArrow=274, RightArrow=275, LeftArrow=276, Insert=277, F7=288, F8=289, F9=290 }
+ public enum TextureFormat { RGBA32=4 } public enum TextureWrapMode { Repeat=0, Clamp=1 }
+ public enum HideFlags { None=0, HideAndDontSave=61 } public enum CursorLockMode { None=0, Locked=1, Confined=2 }
+ public enum FogMode { Linear=1, Exponential=2, ExponentialSquared=3 }
+ public class Object {
+  public HideFlags hideFlags { get; set; }
+  public static bool operator ==(Object a, Object b) { return false; }
+  public static bool operator !=(Object a, Object b) { return false; }
+  public override bool Equals(object o) { return false; } public override int GetHashCode() { return 0; }
+ }
+ public struct Vector2 { public float x, y; }
+ public struct Vector3 {
+  public float x, y, z;
+  public Vector3(float x, float y, float z) { this.x=x; this.y=y; this.z=z; }
+  public float magnitude { get { return 0; } } public Vector3 normalized { get { return this; } }
+  public static Vector3 zero { get { return new Vector3(); } } public static Vector3 up { get { return new Vector3(); } }
+  public static Vector3 operator +(Vector3 a, Vector3 b) { return a; }
+  public static Vector3 operator -(Vector3 a, Vector3 b) { return a; }
+  public static Vector3 operator -(Vector3 a) { return a; }
+  public static Vector3 operator *(Vector3 a, float d) { return a; }
+  public static Vector3 operator *(float d, Vector3 a) { return a; }
+ }
+ public struct Matrix4x4 { public static Matrix4x4 Scale(Vector3 v) { return new Matrix4x4(); } public static Matrix4x4 identity { get { return new Matrix4x4(); } } }
+ public struct Color {
+  public float r, g, b, a;
+  public Color(float r, float g, float b, float a) { this.r=r; this.g=g; this.b=b; this.a=a; }
+  public Color(float r, float g, float b) { this.r=r; this.g=g; this.b=b; this.a=1; }
+  public static Color white { get { return new Color(); } }
+  public static Color Lerp(Color x, Color y, float t) { return x; }
+  public static Color HSVToRGB(float h, float s, float v) { return new Color(); }
+ }
+ public struct Rect {
+  public Rect(float x, float y, float w, float h) { }
+  public float x { get { return 0; } set { } } public float y { get { return 0; } set { } }
+  public float width { get { return 0; } set { } } public float height { get { return 0; } set { } }
+  public bool Contains(Vector2 p) { return false; }
+ }
+ public struct Mathf {
+  public static float Sin(float f) { return 0; } public static float Exp(float f) { return 0; }
+  public static float Pow(float f, float p) { return 0; } public static float Abs(float f) { return 0; }
+  public static float Min(float a, float b) { return 0; } public static float Clamp(float v, float a, float b) { return 0; }
+  public static int Clamp(int v, int a, int b) { return 0; } public static float Clamp01(float v) { return 0; }
+  public static float Lerp(float a, float b, float t) { return 0; } public static float Repeat(float t, float l) { return 0; }
+  public static float MoveTowards(float c, float t, float d) { return 0; } public static int RoundToInt(float f) { return 0; }
+ }
+ public sealed class Random {
+  public static float Range(float a, float b) { return 0; } public static float value { get { return 0; } }
+  public static Vector3 onUnitSphere { get { return new Vector3(); } } public static Vector3 insideUnitSphere { get { return new Vector3(); } }
+ }
+ public class Time {
+  public static float time { get { return 0; } } public static float deltaTime { get { return 0; } }
+  public static float unscaledTime { get { return 0; } } public static float unscaledDeltaTime { get { return 0; } }
+  public static float fixedDeltaTime { get { return 0; } set { } } public static float timeScale { get { return 0; } set { } }
+ }
+ public class Input { public static bool GetKey(KeyCode k) { return false; } public static bool GetKeyDown(KeyCode k) { return false; } public static bool GetMouseButton(int b) { return false; } }
+ public sealed class Cursor { public static bool visible { get; set; } public static CursorLockMode lockState { get; set; } }
+ public sealed class Screen { public static int width { get { return 0; } } public static int height { get { return 0; } } }
+ public sealed class PlayerPrefs { public static int GetInt(string k, int d) { return 0; } public static void SetInt(string k, int v) { } public static void Save() { } }
+ public class Texture : Object { public TextureWrapMode wrapMode { get; set; } }
+ public sealed class Texture2D : Texture { public Texture2D(int w, int h, TextureFormat f, bool mip) { } public void SetPixel(int x, int y, Color c) { } public void Apply() { } }
+ public class Component : Object { public Transform transform { get { return null; } } }
+ public class Transform : Component { public Vector3 position { get; set; } public Vector3 forward { get; set; } }
+ public sealed class GameObject : Object {
+  public Transform transform { get { return null; } }
+  public static GameObject Find(string n) { return null; }
+  public T[] GetComponentsInChildren<T>() { return null; }
+ }
+ public class Behaviour : Component { }
+ public sealed class Camera : Behaviour { public static Camera main { get { return null; } } public float fieldOfView { get; set; } public Vector3 WorldToScreenPoint(Vector3 p) { return p; } }
+ public sealed class RenderSettings : Object {
+  public static bool fog { get; set; } public static float fogDensity { get; set; }
+  public static Color fogColor { get; set; } public static FogMode fogMode { get; set; }
+ }
+}
