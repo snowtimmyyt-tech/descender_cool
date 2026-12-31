@@ -18,7 +18,7 @@ namespace DescenderCool
         private static Vector2 boltTo;
         private static string toast = "";
         private static CursorLockMode lockWas;
-        private static readonly float[] lit = new float[128];
+        private static readonly float[] lit = new float[256];
 
         private static readonly string[] Themes = { "FROST", "EMBER", "TOXIC", "PLASMA", "AURORA" };
         private static readonly float[] Hues = { 0.55f, 0.06f, 0.33f, 0.83f, 0f };
@@ -343,10 +343,13 @@ namespace DescenderCool
             }
             int pages = (i + PerPage - 1) / PerPage;
             float below = y + (PerPage / 2) * (h + gap);
+            Rect back = new Rect(x, below, 56f, 30f);
             Rect next = new Rect(x + w * 0.5f, below, w + gap, 30f);
             if (pages > 1)
             {
                 if (Click(next)) { page = (page + 1) % pages; cursor = page * PerPage; focus = Nth(tab, cursor); }
+                if (Click(back)) { page = (page + pages - 1) % pages; cursor = page * PerPage; focus = Nth(tab, cursor); }
+                if (paint) global::DescenderCool.Draw.Pill(back, "<", 14, Accent, 0.25f);
                 if (paint) global::DescenderCool.Draw.Pill(next, "PAGE " + (page + 1) + " / " + pages + "  >", 12, Accent, 0.25f);
             }
             Settings(x, below + 40f, w * 2f + gap);

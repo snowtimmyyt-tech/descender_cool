@@ -1,7 +1,7 @@
 // Compile-time stubs: signatures only. Not shipped, never loaded by the game.
 using System;
 namespace UnityEngine {
- public enum KeyCode { Backspace=8, Space=32, A=97, D=100, F=102, M=109, S=115, W=119, Tab=9, Return=13, Escape=27, Alpha1=49, LeftShift=304, I=105, L=108, O=111, P=112, U=117, Y=121, B=98, E=101, G=103, H=104, J=106, K=107, N=110, Q=113, T=116, V=118, X=120, Z=122, UpArrow=273, DownArrow=274, RightArrow=275, LeftArrow=276, Insert=277, F7=288, F8=289, F9=290 }
+ public enum KeyCode { LeftControl=306, Backspace=8, Space=32, A=97, D=100, F=102, M=109, S=115, W=119, Tab=9, Return=13, Escape=27, Alpha1=49, LeftShift=304, I=105, L=108, O=111, P=112, U=117, Y=121, B=98, E=101, G=103, H=104, J=106, K=107, N=110, Q=113, T=116, V=118, X=120, Z=122, UpArrow=273, DownArrow=274, RightArrow=275, LeftArrow=276, Insert=277, F7=288, F8=289, F9=290 }
  public enum LightType { Spot=0, Directional=1, Point=2 } public enum PrimitiveType { Sphere=0, Capsule=1, Cylinder=2, Cube=3 }
  public enum TextureFormat { RGBA32=4 } public enum TextureWrapMode { Repeat=0, Clamp=1 }
  public enum HideFlags { None=0, HideAndDontSave=61 } public enum CursorLockMode { None=0, Locked=1, Confined=2 }

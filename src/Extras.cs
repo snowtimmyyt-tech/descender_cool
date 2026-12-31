@@ -37,6 +37,7 @@ namespace DescenderCool
             WorldMods();
             HudMods();
             MoreMods();
+            FiftyMore();
         }
 
         public static void Update() { Run(0); }

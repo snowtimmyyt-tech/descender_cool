@@ -45,6 +45,8 @@ Physics mods lock while other players are in your room.
 
 - **Even more:** backflip (F), barrel roll (M), tornado, parachute (Space), blink (Y), auto checkpoint (Backspace), bubbles, galaxy, toxic cloud, halo, meteors, confetti, code rain, key display, trip meter, speed graph, session clock
 
+- **Fifty more (129 total):** 15 trails, 8 weather types, 10 screen filters, 10 physics tricks (nitro on Left Ctrl, air steer A/D, air dive S), 7 readouts
+
 ## Credits
 Original code. [DescendersSandboxModKit](https://github.com/NateHyden/DescendersSandboxModKit) by NateHyden
 was consulted for basic facts (Unity and MelonLoader versions, rider object name). None of its code is
