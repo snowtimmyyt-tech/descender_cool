@@ -50,6 +50,16 @@ Physics mods lock while other players are in your room.
 - **One hundred more (229 total):** 20 trails, 15 auras, 12 weather types, 10 skies, 10 cameras, 15 screen effects, 10 tricks, 8 readouts
 - **Tabs:** Ride, Tricks, Trails, Auras, Weather, World, Camera, Screen, Rider, HUD
 
+## Sandbox-style set (268 switches in total)
+- Riding: acceleration, quick brake, auto balance, center of mass, hop/wheelie/lean/rotation/air control, pump, fly, instant respawn (R), ice grip
+- World: time of day, sky colour, hide foliage, storm, music off
+- Fun: big head, cartoon squash, trail painter, airhorn (Home)
+- Modes: boulder dodge, avalanche, lava rising, police chase, survival, trick attack, ghost record and play
+- Graphics: shadows, anti-aliasing, vsync, textures, detail, hide game HUD
+- Menu: Faves tab (F4), custom key per mod (F5), menu size
+
+Not included because they need the game's own code: career and unlocks, outfits and presets, bike switching and setup, map changing, object placer, chat and player finder, post-processing.
+
 ## Credits
 Original code. [DescendersSandboxModKit](https://github.com/NateHyden/DescendersSandboxModKit) by NateHyden
 was consulted for basic facts (Unity and MelonLoader versions, rider object name). None of its code is

@@ -39,6 +39,8 @@ namespace DescenderCool
             MoreMods();
             FiftyMore();
             HundredMore();
+            SandboxStyle();
+            foreach (Mod m in Mods.All) Menu.Load(m);
         }
 
         public static void Update() { Run(0); }

@@ -57,6 +57,7 @@ namespace DescenderCool
         {
             if (!Open)
             {
+                foreach (Mod m in Mods.All) if (m.Bind != 0 && Input.GetKeyDown((KeyCode)m.Bind)) Flip(m);
                 if (Input.GetKeyDown(KeyCode.V)) { wheelHeld = true; picked = -1; Grab(); }
                 if (wheelHeld && !Input.GetKey(KeyCode.V))
                 {
@@ -67,6 +68,7 @@ namespace DescenderCool
                 return;
             }
             wheelHeld = false;
+            if (Customise()) return;
             // click or Enter skips the opening
             if (Cinematic.Playing && (Input.GetMouseButton(0) || Input.GetKeyDown(KeyCode.Return)))
             {
@@ -76,7 +78,7 @@ namespace DescenderCool
             }
             if (Input.GetKeyDown(KeyCode.E)) SetTab(tab + 1);
             if (Input.GetKeyDown(KeyCode.Q)) SetTab(tab - 1);
-            int count = InTab(tab);
+            int count = Mathf.Max(1, InTab(tab));
             int move = (Input.GetKeyDown(KeyCode.DownArrow) ? 2 : 0) - (Input.GetKeyDown(KeyCode.UpArrow) ? 2 : 0);
             if (Input.GetKeyDown(KeyCode.Tab)) move = 1;
             if (move != 0) { cursor = (cursor + move + count) % count; focus = Nth(tab, cursor); page = cursor / PerPage; }
@@ -85,18 +87,56 @@ namespace DescenderCool
             if (Input.GetKeyDown(KeyCode.LeftArrow)) nudge = -0.05f;
         }
 
-        private static int InTab(int t) { int n = 0; foreach (Mod m in Mods.All) if (m.Tab == t) n++; return n; }
+        private const int Faves = 11;
+        private static bool binding;
+        private static bool Shows(Mod m, int t) { return t == Faves ? m.Fav : m.Tab == t; }
+        private static int InTab(int t) { int n = 0; foreach (Mod m in Mods.All) if (Shows(m, t)) n++; return n; }
+
+        public static void Load(Mod m)
+        {
+            m.Fav = PlayerPrefs.GetInt("dcool.fav." + m.Name, 0) == 1;
+            m.Bind = PlayerPrefs.GetInt("dcool.bind." + m.Name, 0);
+        }
+
+        // With the menu open: F4 favourites the selected mod, F5 then any key binds it (Delete clears).
+        private static bool Customise()
+        {
+            if (binding)
+            {
+                for (int k = 8; k < 330; k++)
+                {
+                    if (!Input.GetKeyDown((KeyCode)k)) continue;
+                    binding = false;
+                    focus.Bind = k == (int)KeyCode.Delete || k == (int)KeyCode.Escape ? 0 : k;
+                    PlayerPrefs.SetInt("dcool.bind." + focus.Name, focus.Bind);
+                    PlayerPrefs.Save();
+                    Toast(focus.Bind == 0 ? "Key cleared" : focus.Name + " bound to " + (KeyCode)k);
+                    break;
+                }
+                return true;
+            }
+            if (Input.GetKeyDown(KeyCode.F5)) { binding = true; Toast("Press a key for " + focus.Name); return true; }
+            if (Input.GetKeyDown(KeyCode.F4))
+            {
+                focus.Fav = !focus.Fav;
+                PlayerPrefs.SetInt("dcool.fav." + focus.Name, focus.Fav ? 1 : 0);
+                PlayerPrefs.Save();
+                Toast(focus.Name + (focus.Fav ? " added to FAVES" : " removed from FAVES"));
+                return true;
+            }
+            return false;
+        }
 
         private static Mod Nth(int t, int i)
         {
-            foreach (Mod m in Mods.All) if (m.Tab == t && i-- == 0) return m;
+            foreach (Mod m in Mods.All) if (Shows(m, t) && i-- == 0) return m;
             return Mods.All[0];
         }
 
         private static void SetTab(int i)
         {
             tab = (i + Mods.Tabs.Length) % Mods.Tabs.Length;
-            cursor = 0; page = 0; focus = Nth(tab, 0); dragging = false;
+            cursor = 0; page = 0; if (InTab(tab) > 0) focus = Nth(tab, 0); dragging = false;
         }
 
         private static void Flip(Mod m)
@@ -120,6 +160,7 @@ namespace DescenderCool
             }
 
             float scale = Mathf.Min(Screen.height / 720f, Screen.width / 1180f);
+            foreach (Mod m in Mods.All) if (m.Name == "BIG MENU" && m.On) { scale *= m.Value; break; }
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float sw = Screen.width / scale, sh = Screen.height / scale;
 
@@ -275,11 +316,11 @@ namespace DescenderCool
         {
             for (int i = 0; i < Mods.Tabs.Length; i++)
             {
-                Rect r = new Rect(x + (1f - Intro(0.1f + i * 0.035f, 3.2f)) * 500f, 134f + i * 45f, 130f, 37f);
+                Rect r = new Rect(x + (1f - Intro(0.1f + i * 0.035f, 3.2f)) * 500f, 134f + i * 42f, 130f, 36f);
                 if (Click(r)) { SetTab(i); MenuFx.Swept(r.x + r.width * 0.5f, r.y + r.height * 0.5f); }
                 if (Event.current.type != EventType.Repaint) continue;
                 int on = 0;
-                foreach (Mod m in Mods.All) if (m.Tab == i && m.On) on++;
+                foreach (Mod m in Mods.All) if (Shows(m, i) && m.On) on++;
                 if (i == tab) r.x -= 6f;
                 global::DescenderCool.Draw.Pill(r, on > 0 ? Mods.Tabs[i] + "  " + on : Mods.Tabs[i], 12, Accent, i == tab ? 1f : 0f);
             }
@@ -319,13 +360,16 @@ namespace DescenderCool
                 GUI.DrawTexture(card, global::DescenderCool.Draw.CardEdge);
                 GUI.color = Color.white;
                 global::DescenderCool.Draw.Text(new Rect(x + 4f, y - 40f, 200f, 24f), Mods.Tabs[tab] + " MODS", 18, Color.white, TextAnchor.MiddleLeft);
+                if (tab == Faves && InTab(tab) == 0)
+                    global::DescenderCool.Draw.Text(new Rect(x, y, w * 2f + gap, 30f), "Select a mod and press F4 to add it here", 13, Accent, TextAnchor.MiddleCenter);
+                global::DescenderCool.Draw.Text(new Rect(x, y + 406f, w * 2f + gap, 20f), "F4 favourite    F5 bind a key", 11, new Color(1f, 1f, 1f, 0.6f), TextAnchor.MiddleCenter);
                 global::DescenderCool.Draw.Text(new Rect(x + w, y - 40f, w + gap - 4f, 24f), InTab(tab) + " mods", 13, Accent, TextAnchor.MiddleRight);
                 global::DescenderCool.Draw.Box(new Rect(x, y - 12f, w * 2f + gap, 2f), Accent);
             }
             int i = 0, index = 0;
             foreach (Mod m in Mods.All)
             {
-                if (m.Tab != tab) { index++; continue; }
+                if (!Shows(m, tab)) { index++; continue; }
                 if (i / PerPage != page) { i++; index++; continue; }
                 int slot = i % PerPage;
                 Rect r = new Rect(x + (slot % 2) * (w + gap), y + (slot / 2) * (h + gap), w, h);

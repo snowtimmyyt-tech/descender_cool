@@ -13,7 +13,8 @@ namespace DescenderCool
     {
         public string Name, Key, SliderName;
         public int Tab;
-        public bool On, Physics, Active;
+        public bool On, Physics, Active, Fav;
+        public int Bind;   // KeyCode chosen by the player, 0 = none
         public Step Start, Stop, Tick, Physic, Late, Hud;
         public float Value, Min, Max;
 
@@ -31,7 +32,7 @@ namespace DescenderCool
 
     public static class Mods
     {
-        public static readonly string[] Tabs = { "RIDE", "TRICKS", "TRAILS", "AURAS", "WEATHER", "WORLD", "CAMERA", "SCREEN", "RIDER", "HUD" };
+        public static readonly string[] Tabs = { "RIDE", "TRICKS", "TRAILS", "AURAS", "WEATHER", "WORLD", "CAMERA", "SCREEN", "RIDER", "HUD", "MODES", "FAVES" };
 
         public static readonly Mod
             Boost = new Mod(0, "ROCKET BOOST", "hold B", true).Slider("Boost power", 30f, 5f, 80f),
